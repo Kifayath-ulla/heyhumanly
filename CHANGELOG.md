@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.29 — 2026-11-29
 
 - Professional no longer answers "r u free…?" with "I'd be available…", even when the model adds a follow-up request.
+- Not notarized by Apple.
 
 ## 0.1.28 — 2026-11-29
 
