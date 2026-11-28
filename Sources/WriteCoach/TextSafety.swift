@@ -124,7 +124,7 @@ enum TextSafety {
         let originalText = plain(original), rewriteText = plain(rewrite)
         if addedChatSlang.contains(where: { word in
             guard count(word, in: rewriteText) > 0, count(word, in: originalText) == 0 else { return false }
-            let expansions = slang.first { $0.0 == word }?.1 ?? []
+            let expansions = TextSafety.slang.first { $0.0 == word }?.1 ?? []
             return !expansions.contains { original.range(of: $0, options: .caseInsensitive) != nil }
         }) { return fallback }
         // The writer's own slang spelled out ("lmk if thats ok" → "let me know if that is okay") is not added content.
