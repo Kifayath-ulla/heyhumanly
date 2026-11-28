@@ -323,6 +323,12 @@ test('dropReply: a rewrite keeps an ask when it retains its question or request'
 
 test('dropReply: a pseudo-cleft statement is not treated as a question', () => {
   assert.equal(HH.slangFor('formal')('What is important is that we ship on time', 'Shipping on time is what matters.'), 'Shipping on time is what matters.');
+  const mfa = 'what is mfa is it required';
+  assert.equal(HH.slangFor('formal')(mfa, 'MFA is required.'),
+    HH.fixGrammar(mfa, HH.fixTypos(mfa, mfa)));
+  const release = 'whats blocking the release';
+  assert.equal(HH.slangFor('formal')(release, 'What is blocking the release is a login bug.'),
+    HH.fixGrammar(release, HH.fixTypos(release, release)));
 });
 
 test('dropReply: keeps rewrites that still ask or are not questions', () => {
