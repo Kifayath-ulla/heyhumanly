@@ -419,6 +419,7 @@ test('dropInvented: an invented clarification reply falls back to the safe fixes
   assert.equal(HH.slangFor('formal')(original, 'Could you please clarify what you mean by "its fine print"? I\'m not sure I fully understand it.'),
     HH.fixGrammar(original, HH.fixTypos(original, original)));
   assert.equal(HH.slangFor('formal')(original, "Can you read its fine print? I don't understand it."), "Can you read its fine print? I don't understand it.");
+  assert.equal(HH.slangFor('formal')('can u explain what u mean by that', 'Could you explain what you mean by that?'), 'Could you explain what you mean by that?');
 });
 
 test('Professional may spell out the writer’s own slang reason, apology or acknowledgment', () => {
