@@ -550,7 +550,7 @@
   // The model swapped who is speaking: "Im running late" → "You are running late", or "r u free?" → "I'm free.".
   const I_LEAD = /^\W*(?:i['’]m|i['’]ll|i['’]ve|i['’]d|im|i am|i)\b/i, YOU_LEAD = /^\W*(?:you['’](?:re|ll|ve|d)|youre|you|ur|u)\b/i;
   const YOU = /\b(?:you|u|ur|your|youre|you['’](?:re|ll|ve|d))\b/i, ME = /\b(?:i|im|i['’]m|i['’]ll|i['’]ve|i['’]d|me|my)\b/i;
-  const SUBJECT_VERB = /^\W*(?:(?:am|are|is|was|were|will|would|have|has|had|r|can|could|should|shall|may|might|must|do|does|did|not|never|just|also|still|really|\p{L}+ly)\s+)*(\p{L}+)/iu;
+  const SUBJECT_VERB = /^\W*(?:(?:am|are|is|was|were|be|been|will|would|have|has|had|r|can|could|should|shall|may|might|must|do|does|did|not|never|just|also|still|really|\p{L}+ly)\s+)*(\p{L}+)/iu;
   const firstSentence = (s) => s.replace(CODE, ' ').trim().split(/(?<=[.!?])\s+/)[0];
   // Answers that reword the word asked about: "r u free?" → "I'm available."
   const ANSWER = { avai: 'free', free: 'avai' }, NOT = /\b(?:not|never|\w+n['’]t|cant|dont|wont|isnt|arent|wasnt|didnt|doesnt)\b/i;
@@ -615,7 +615,11 @@
     return /^[A-Z]/.test(m[1]) && !typed ? rest[0].toUpperCase() + rest.slice(1) : rest;
   }
   const slangStep = (goal) => (goal === 'formal' ? (o, r) => r : goal === 'fixOnly' ? (o, r) => guardFixOnly(o, keepSlang(o, r)) : keepSlang);
-  const slangFor = (goal) => (o, r) => dropInvented(o, dropReply(o, slangStep(goal)(o, dropFiller(o, r))), goal === 'friendly');
+  const slangFor = (goal) => (o, r) => {
+    const a = dropReply(o, slangStep(goal)(o, dropFiller(o, r)));
+    const b = dropInvented(o, a, goal === 'friendly');
+    return b === a ? b : dropReply(o, b);
+  };
   async function tighten(text, opts) {
     const o = Object.assign({}, DEFAULTS, opts || {});
     text = text.trim(); if (!text) throw fail('empty', 'Select some text first.');

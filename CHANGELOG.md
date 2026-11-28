@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Professional no longer answers "r u free…?" with "I'd be available…", even when the model adds a follow-up request.
+
 ## 0.1.28 — 2026-11-29
 
 - Questions and "lmk" requests no longer get answered instead of rewritten; the message falls back to safe spelling and grammar fixes.

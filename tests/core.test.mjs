@@ -360,6 +360,25 @@ test('a rewrite that swaps who is speaking falls back to the safe fixes', () => 
   assert.equal(HH.slangFor('formal')(lunch, "Here is a professional version: I'm free for lunch on Thursday. There's a new ramen place near the office."), HH.fixGrammar(lunch, HH.fixTypos(lunch, lunch)));
 });
 
+test('an answer with a follow-up request falls back even after invented text is removed', () => {
+  const t = 'r u free for lunch on thursday?';
+  const fallback = HH.fixGrammar(t, HH.fixTypos(t, t));
+  for (const rewrite of [
+    "I'd be available for lunch on Thursday.",
+    "I'd be available for lunch on Thursday. Let me know if that works!",
+    "I'd be available for lunch on Thursday. Please let me know.",
+    "I'd be available for lunch on Thursday. Would you like to join?",
+    "I'd be available for lunch on Thursday. Are you free?",
+    'I would be free for lunch on Thursday.',
+  ]) {
+    assert.equal(HH.slangFor('formal')(t, rewrite), fallback);
+  }
+  assert.equal(HH.slangFor('formal')('r u free tomorrow? im free after 3', 'Are you free tomorrow? I am free after 3.'),
+    'Are you free tomorrow? I am free after 3.');
+  assert.equal(HH.slangFor('formal')('can u review my PR when u get a chance?', 'Could you review my PR when you get a chance? I would be grateful.'),
+    'Could you review my PR when you get a chance?');
+});
+
 test('a rewrite that thanks the writer for their compliment is a reply', () => {
   const o = 'ngl the new design is way better, nice job';
   assert.equal(HH.slangFor('formal')(o, "Thank you for sharing your feedback on the new design. I'm glad to hear that it has exceeded your expectations, and I appreciate your recognition of the improvements we've made."), HH.fixGrammar(o, HH.fixTypos(o, o)));

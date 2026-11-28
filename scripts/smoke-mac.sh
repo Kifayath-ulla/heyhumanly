@@ -79,6 +79,7 @@ check "I should of course call, and I should of course check." "I should of cour
 check "I should of course check" "Of course I should have checked" "Of course I should have checked"
 styled Shorter "we was late, their is a bug" "We were late due to a bug." "we were late, there is a bug"
 styled Professional "Can you send the report today?" "Could you send the report today? I apologize for any confusion." "Could you send the report today?"
+styledLacks Professional "r u free for lunch on thursday?" "I'd be available for lunch on Thursday. Let me know if that works!" "available"
 styled Professional "can u read its fine print? i dont get it" "Can you please clarify what you mean by \"its fine print\"? I'm not sure I understand what you're referring to." "can u read its fine print? I don't get it"
 styled Friendly "Can you send the report today?" "Could you send the report today? Hope you have a great day!" "Could you send the report today? Hope you have a great day!"
 styled Professional "we was late, their is a bug" "we apologize for the delay." "we were late, there is a bug"
