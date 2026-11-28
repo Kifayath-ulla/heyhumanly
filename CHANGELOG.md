@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Friendly no longer lets an explanation replace your question when it contains a ", which can…" clause.
+
 ## 0.1.29 — 2026-11-29
 
 - Professional no longer answers "r u free…?" with "I'd be available…", even when the model adds a follow-up request.
