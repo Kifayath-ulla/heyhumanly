@@ -250,6 +250,8 @@ enum TextSafety {
         options: .caseInsensitive
     )
     private static let firstWord = try! NSRegularExpression(pattern: "^\\W*(\\p{L}+)")
+    private static let requestedVerbOf = try! NSRegularExpression(pattern: "^\\W*\\p{L}+\\s+of\\b", options: .caseInsensitive)
+    private static let copula = try! NSRegularExpression(pattern: "\\b(?:is|are|was|were|has been|have been)\\b", options: .caseInsensitive)
 
     private static func dropsAsk(original: String, rewrite: String) -> Bool {
         func plain(_ text: String) -> String {
@@ -278,6 +280,7 @@ enum TextSafety {
                 let ns = text as NSString
                 guard let match = firstWord.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return false }
                 return ns.substring(with: match.range(at: 1)).lowercased() == verb
+                    && !has(requestedVerbOf, text) && !has(copula, text)
             }
         }
         let stillAsked = has(stillAsked, r) || rewriteSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) }

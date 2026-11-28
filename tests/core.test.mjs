@@ -309,6 +309,9 @@ test('dropReply: answered questions and lmk requests fall back to the safe fixes
 
 test('dropReply: a rewrite keeps an ask when it retains its question or request', () => {
   assert.equal(HH.slangFor('shorter')('Can you resend the checklist?', 'Resend the checklist.'), 'Resend the checklist.');
+  const report = 'Can you review the report?';
+  assert.equal(HH.slangFor('formal')(report, 'Review of the report is complete.'),
+    HH.fixGrammar(report, HH.fixTypos(report, report)));
   const original = 'is the sevrer ready';
   const actual = HH.slangFor('polish')(original, 'Is the server ready');
   assert.equal(actual, 'Is the server ready');

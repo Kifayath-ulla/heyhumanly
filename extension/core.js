@@ -571,6 +571,8 @@
   const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
   const ASK_VERB = /^\W*(?:can|could|would|will)\s+(?:u|you|someone|anyone|anybody)\s+(?:please\s+|pls\s+|plz\s+)?(\p{L}+)/iu;
   const FIRST_WORD = /^\W*(\p{L}+)/u;
+  const REQUESTED_VERB_OF = /^\W*\p{L}+\s+of\b/iu;
+  const COPULA = /\b(?:is|are|was|were|has been|have been)\b/i;
   const dropsAsk = (original, rewrite) => {
     const o = original.replace(CODE, ' ');
     const plainRewrite = rewrite.replace(CODE, ' ');
@@ -578,7 +580,11 @@
     const originalSegments = split(o), rewriteSegments = split(plainRewrite);
     const verbs = originalSegments.map((s) => (s.trim().match(ASK_VERB) || [])[1]?.toLowerCase()).filter(Boolean);
     const rewriteSentences = plainRewrite.split(/(?<=[.!?])\s+|\n/);
-    const startsWithRequestedVerb = verbs.some((verb) => rewriteSentences.some((s) => (s.trim().match(FIRST_WORD) || [])[1]?.toLowerCase() === verb));
+    const startsWithRequestedVerb = verbs.some((verb) => rewriteSentences.some((s) => {
+      const sentence = s.trim();
+      return (sentence.match(FIRST_WORD) || [])[1]?.toLowerCase() === verb &&
+        !REQUESTED_VERB_OF.test(sentence) && !COPULA.test(sentence);
+    }));
     const stillAsked = STILL_ASKED.test(plainRewrite) || rewriteSegments.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
     return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && !stillAsked;
   };
