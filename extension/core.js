@@ -566,7 +566,7 @@
     return /\?/.test(o) && YOU.test(o) && !ME.test(o) && I_LEAD.test(r) && !YOU.test(r) && !/\?/.test(r) && (asked.has(v) || asked.has(ANSWER[v])) && !own;
   }
   // The writer's question or "lmk", with no question or request left, was answered instead of rewritten ("can someone explain why…" → "Redis is great…").
-  const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:who|what|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/i;
+  const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:who|what(?!\s+(?:is|was)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:is|was)\b)|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/iu;
   const LMK = /\b(?:lmk|let me know)\b/i;
   const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
   const ASK_VERB = /^\W*(?:can|could|would|will)\s+(?:u|you|someone|anyone|anybody)\s+(?:please\s+|pls\s+|plz\s+)?(\p{L}+)/iu;

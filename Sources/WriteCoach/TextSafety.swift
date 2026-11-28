@@ -233,7 +233,7 @@ enum TextSafety {
     private static let asked = try! NSRegularExpression(
         pattern: "^\\W*(?:(?:is|are|was|were)\\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\\b|"
             + "(?:can|could|would|will|do|does|did|should|has|have|r)\\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\\b|"
-            + "(?:who|what|why|how|when|where|which)(?:['’]?s\\b|\\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\\b)|"
+            + "(?:who|what(?!\\s+(?:is|was)\\s+\\p{L}+(?:\\s+\\p{L}+)?\\s+(?:is|was)\\b)|why|how|when|where|which)(?:['’]?s\\b|\\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\\b)|"
             + "(?:whos|whats|hows|wheres)\\b)",
         options: .caseInsensitive
     )

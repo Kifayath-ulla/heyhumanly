@@ -318,6 +318,10 @@ test('dropReply: a rewrite keeps an ask when it retains its question or request'
     HH.fixGrammar(whos, HH.fixTypos(whos, whos)));
 });
 
+test('dropReply: a pseudo-cleft statement is not treated as a question', () => {
+  assert.equal(HH.slangFor('formal')('What is important is that we ship on time', 'Shipping on time is what matters.'), 'Shipping on time is what matters.');
+});
+
 test('dropReply: keeps rewrites that still ask or are not questions', () => {
   assert.equal(HH.slangFor('formal')('can u send me the file', 'Please send me the file.'), 'Please send me the file.');
   assert.equal(HH.slangFor('formal')('have a great weekend', 'Have a great weekend!'), 'Have a great weekend!');
