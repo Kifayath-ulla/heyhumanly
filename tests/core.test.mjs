@@ -397,6 +397,15 @@ test('dropInvented: an invented apology or assistant reply never replaces the wr
   assert.equal(HH.slangFor('short')('I am writing to express my gratitude.', 'Thank you.'), 'Thank you.');
 });
 
+test('dropInvented: an invented clarification reply falls back to the safe fixes', () => {
+  const original = 'can u read its fine print? i dont get it';
+  assert.equal(HH.slangFor('formal')(original, 'Can you please clarify what you mean by "its fine print"? I\'m not sure I understand what you\'re referring to.'),
+    HH.fixGrammar(original, HH.fixTypos(original, original)));
+  assert.equal(HH.slangFor('formal')(original, 'Could you please clarify what you mean by "its fine print"? I\'m not sure I fully understand it.'),
+    HH.fixGrammar(original, HH.fixTypos(original, original)));
+  assert.equal(HH.slangFor('formal')(original, "Can you read its fine print? I don't understand it."), "Can you read its fine print? I don't understand it.");
+});
+
 test('Professional may spell out the writer’s own slang reason, apology or acknowledgment', () => {
   assert.equal(HH.slangFor('formal')('sry i cant come cuz im sick', 'I apologize, but I cannot come because I am sick.'), 'I apologize, but I cannot come because I am sick.');
   assert.equal(HH.slangFor('formal')('Yep, I’ll send the report', 'Certainly, I’ll send the report.'), 'Certainly, I’ll send the report.');

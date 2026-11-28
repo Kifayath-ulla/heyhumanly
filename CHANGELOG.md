@@ -4,6 +4,7 @@
 
 - Questions and "lmk" requests no longer get answered instead of rewritten; the message falls back to safe spelling and grammar fixes.
 - A rewrite no longer adds chat slang the writer did not type or spell out, including in Friendly.
+- Professional no longer replaces your rewrite with a clarification reply ("Can you clarify what you mean?").
 
 ## 0.1.27 — 2026-11-28
 
