@@ -307,6 +307,17 @@ test('dropReply: answered questions and lmk requests fall back to the safe fixes
     HH.fixGrammar(release, HH.fixTypos(release, release)));
 });
 
+test('dropReply: a rewrite keeps an ask when it retains its question or request', () => {
+  assert.equal(HH.slangFor('shorter')('Can you resend the checklist?', 'Resend the checklist.'), 'Resend the checklist.');
+  const original = 'is the sevrer ready';
+  const actual = HH.slangFor('polish')(original, 'Is the server ready');
+  assert.equal(actual, 'Is the server ready');
+  assert.notEqual(actual, HH.fixGrammar(original, HH.fixTypos(original, original)));
+  const whos = 'whos owning the migration to postgres 16';
+  assert.equal(HH.slangFor('formal')(whos, 'Alex owns the migration to Postgres 16.'),
+    HH.fixGrammar(whos, HH.fixTypos(whos, whos)));
+});
+
 test('dropReply: keeps rewrites that still ask or are not questions', () => {
   assert.equal(HH.slangFor('formal')('can u send me the file', 'Please send me the file.'), 'Please send me the file.');
   assert.equal(HH.slangFor('formal')('have a great weekend', 'Have a great weekend!'), 'Have a great weekend!');

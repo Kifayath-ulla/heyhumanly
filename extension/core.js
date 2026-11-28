@@ -569,9 +569,18 @@
   const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:who|what|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/i;
   const LMK = /\b(?:lmk|let me know)\b/i;
   const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
+  const ASK_VERB = /^\W*(?:can|could|would|will)\s+(?:u|you|someone|anyone|anybody)\s+(?:please\s+|pls\s+|plz\s+)?(\p{L}+)/iu;
+  const FIRST_WORD = /^\W*(\p{L}+)/u;
   const dropsAsk = (original, rewrite) => {
     const o = original.replace(CODE, ' ');
-    return (o.includes('?') || o.split(/[.!?,;]\s+|\n/).some((s) => ASKED.test(s.trim())) || LMK.test(o)) && !STILL_ASKED.test(rewrite.replace(CODE, ' '));
+    const plainRewrite = rewrite.replace(CODE, ' ');
+    const split = (text) => text.split(/[.!?,;]\s+|\n/);
+    const originalSegments = split(o), rewriteSegments = split(plainRewrite);
+    const verbs = originalSegments.map((s) => (s.trim().match(ASK_VERB) || [])[1]?.toLowerCase()).filter(Boolean);
+    const rewriteSentences = plainRewrite.split(/(?<=[.!?])\s+|\n/);
+    const startsWithRequestedVerb = verbs.some((verb) => rewriteSentences.some((s) => (s.trim().match(FIRST_WORD) || [])[1]?.toLowerCase() === verb));
+    const stillAsked = STILL_ASKED.test(plainRewrite) || rewriteSegments.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
+    return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && !stillAsked;
   };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").
   const ownOpener = (original, op) => original.toLowerCase().replace(/’/g, "'").includes(op) ||

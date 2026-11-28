@@ -244,6 +244,12 @@ enum TextSafety {
         options: .caseInsensitive
     )
     private static let askSplit = try! NSRegularExpression(pattern: "[.!?,;]\\s+|\\n")
+    private static let askSentenceSplit = try! NSRegularExpression(pattern: "(?<=[.!?])\\s+|\\n")
+    private static let askVerb = try! NSRegularExpression(
+        pattern: "^\\W*(?:can|could|would|will)\\s+(?:u|you|someone|anyone|anybody)\\s+(?:please\\s+|pls\\s+|plz\\s+)?(\\p{L}+)",
+        options: .caseInsensitive
+    )
+    private static let firstWord = try! NSRegularExpression(pattern: "^\\W*(\\p{L}+)")
 
     private static func dropsAsk(original: String, rewrite: String) -> Bool {
         func plain(_ text: String) -> String {
@@ -252,11 +258,32 @@ enum TextSafety {
         func has(_ regex: NSRegularExpression, _ text: String) -> Bool {
             regex.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil
         }
+        func split(_ text: String, using regex: NSRegularExpression) -> [String] {
+            let ns = text as NSString
+            return regex.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: ns.length), withTemplate: "\n").components(separatedBy: "\n")
+        }
         let o = plain(original)
-        let ns = o as NSString
-        let segments = askSplit.stringByReplacingMatches(in: o, range: NSRange(location: 0, length: ns.length), withTemplate: "\n").components(separatedBy: "\n")
-        let askedSomething = o.contains("?") || segments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
-        return askedSomething && !has(stillAsked, plain(rewrite))
+        let r = plain(rewrite)
+        let originalSegments = split(o, using: askSplit), rewriteSegments = split(r, using: askSplit)
+        let verbs = originalSegments.compactMap { segment -> String? in
+            let text = segment.trimmingCharacters(in: .whitespacesAndNewlines)
+            let ns = text as NSString
+            guard let match = askVerb.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
+            return ns.substring(with: match.range(at: 1)).lowercased()
+        }
+        let sentences = split(r, using: askSentenceSplit)
+        let startsWithRequestedVerb = verbs.contains { verb in
+            sentences.contains { sentence in
+                let text = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+                let ns = text as NSString
+                guard let match = firstWord.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return false }
+                return ns.substring(with: match.range(at: 1)).lowercased() == verb
+            }
+        }
+        let stillAsked = has(stillAsked, r) || rewriteSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            || startsWithRequestedVerb
+        let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
+        return askedSomething && !stillAsked
     }
 
     /// A leading "Sure," the writer didn't type is filler when a rewrite follows it ("Sure, could you send…"), not a reply.
