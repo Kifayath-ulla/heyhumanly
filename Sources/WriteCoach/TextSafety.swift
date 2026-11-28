@@ -324,7 +324,7 @@ enum TextSafety {
     private static let youLead = try! NSRegularExpression(pattern: "^\\W*(?:you['’](?:re|ll|ve|d)|youre|you|ur|u)\\b", options: .caseInsensitive)
     private static let youWord = try! NSRegularExpression(pattern: "\\b(?:you|u|ur|your|youre|you['’](?:re|ll|ve|d))\\b", options: .caseInsensitive)
     private static let meWord = try! NSRegularExpression(pattern: "\\b(?:i|im|i['’]m|i['’]ll|i['’]ve|i['’]d|me|my)\\b", options: .caseInsensitive)
-    private static let subjectVerb = try! NSRegularExpression(pattern: "^\\W*(?:(?:am|are|is|was|were|will|would|have|has|had|r|can|could|should|shall|may|might|must|do|does|did|not|never|just|also|still|really|\\p{L}+ly)\\s+)*(\\p{L}+)", options: .caseInsensitive)
+    private static let subjectVerb = try! NSRegularExpression(pattern: "^\\W*(?:(?:am|are|is|was|were|be|been|will|would|have|has|had|r|can|could|should|shall|may|might|must|do|does|did|not|never|just|also|still|really|\\p{L}+ly)\\s+)*(\\p{L}+)", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -378,6 +378,12 @@ enum TextSafety {
             || swapsSpeaker(original: original, rewrite: rewrite) || dropsAsk(original: original, rewrite: rewrite)
         guard answers else { return rewrite }
         return codeRanges(original as NSString).isEmpty ? apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang) : original
+    }
+
+    static func dropReplyAndInvented(original: String, rewrite: String, preserve: [String] = [], keepSlang slang: Bool = true, friendly: Bool = false) -> String {
+        let replied = dropReply(original: original, rewrite: rewrite, preserve: preserve, keepSlang: slang)
+        let invented = dropInvented(original: original, rewrite: replied, preserve: preserve, keepSlang: slang, friendly: friendly)
+        return invented == replied ? invented : dropReply(original: original, rewrite: invented, preserve: preserve, keepSlang: slang)
     }
 
     /// Code spans are left out: restoreCode puts them back as written anyway.
