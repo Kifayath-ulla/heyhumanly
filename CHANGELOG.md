@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.30 — 2026-11-29
 
 - Friendly no longer lets an explanation replace your question when it contains a ", which can…" clause.
+- Not notarized by Apple.
 
 ## 0.1.29 — 2026-11-29
 
