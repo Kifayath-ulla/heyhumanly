@@ -307,6 +307,28 @@ test('dropReply: answered questions and lmk requests fall back to the safe fixes
     HH.fixGrammar(release, HH.fixTypos(release, release)));
 });
 
+test('dropReply ignores wh-led relative clauses but keeps actual questions', () => {
+  const original = "can someone explain why we're using redis here instead of just caching in memory";
+  const run2 = `let's explore why we might be choosing redis over just caching in memory for this scenario. redis offers several advantages that make it a compelling choice for certain use cases, especially when dealing with high traffic or complex data management needs. one key benefit is its persistence, meaning redis can store data even when the application is not running. this is particularly useful in environments where you need to ensure data availability and durability. additionally, redis supports various data structures, including strings, hashes, lists, sets, and sorted sets, which can be very useful depending on the specific requirements of your application. for example, if you need to perform range queries on a list of items, redis’s sorted sets would be a perfect fit. lastly, redis is highly scalable and can handle a large number of concurrent connections,`;
+  const run3 = `let's break it down:
+
+- we're using redis because it's a powerful, in-memory database that can handle high traffic and complex queries.
+- redis is faster and more reliable than caching in memory.
+- it allows us to store and retrieve data quickly, even when the application is running in a multi-threaded environment.
+- redis also supports data structures like sets, lists, and maps, which can be useful for certain types of data storage and retrieval.`;
+  const fallback = HH.fixGrammar(original, HH.fixTypos(original, original));
+  const run2Output = HH.slangFor('friendly')(original, HH.fixTypos(original, run2));
+  const run3Output = HH.slangFor('friendly')(original, HH.fixTypos(original, run3));
+  assert.equal(run2Output, fallback);
+  assert.doesNotMatch(run2Output, /advantages/i);
+  assert.equal(run3Output, fallback);
+  assert.doesNotMatch(run3Output, /in-memory database/i);
+  assert.equal(HH.slangFor('formal')('can someone explain why we use redis', 'Could someone explain why we use Redis?'),
+    'Could someone explain why we use Redis?');
+  assert.equal(HH.slangFor('formal')('can u check it, is it ready', 'Can you check it, is it ready'),
+    'Can you check it, is it ready');
+});
+
 test('dropReply: a rewrite keeps an ask when it retains its question or request', () => {
   assert.equal(HH.slangFor('shorter')('Can you resend the checklist?', 'Resend the checklist.'), 'Resend the checklist.');
   const report = 'Can you review the report?';

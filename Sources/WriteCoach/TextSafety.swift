@@ -237,6 +237,10 @@ enum TextSafety {
             + "(?:whos|whats|hows|wheres)\\b)",
         options: .caseInsensitive
     )
+    private static let whLead = try! NSRegularExpression(
+        pattern: "^\\W*(?:who|what|why|how|when|where|which|whos|whats|hows|wheres)\\b",
+        options: .caseInsensitive
+    )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
         pattern: "\\?|\\b(?:can|could|would|will) (?:you|u|someone|anyone)\\b|"
@@ -283,7 +287,12 @@ enum TextSafety {
                     && !has(requestedVerbOf, text) && !has(copula, text)
             }
         }
-        let stillAsked = has(stillAsked, r) || rewriteSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        let stillAsked = has(stillAsked, r)
+            || rewriteSegments.contains {
+                let text = $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                return has(asked, text) && !has(whLead, text)
+            }
+            || sentences.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
         return askedSomething && !stillAsked

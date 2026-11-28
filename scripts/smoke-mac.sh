@@ -56,6 +56,7 @@ check "I should of gone, I should of course check" "I should have gone, I should
 styled Professional "I should of course check, the thing I sent you was the draft." "I should have checked; the item I sent you was the draft." "I should of course check; the item I sent you was the draft."
 styled Friendly "thx for the help. i has a question" "Thanks so much for the help! I have a question." "thx so much for the help! i have a question."
 styled Friendly "can someone explain why we're using redis here instead of just caching in memory" "Redis is great for caching because it's super fast. Plus, it's persistent." "can someone explain why we're using redis here instead of just caching in memory"
+styledLacks Friendly "can someone explain why we're using redis here instead of just caching in memory" "let's break it down: we're using redis because it's a powerful, in-memory database that can handle high traffic and complex queries. redis also supports data structures like sets, lists, and maps, which can be useful for certain types of data storage and retrieval." "in-memory database"
 styled Friendly "thx for the help. i has a question" "No problem at all! Shoot, what's your question?" "thx for the help. i have a question"
 styled Professional "Can you send the report today?" "Certainly, I can send the report today." "Can you send the report today?"
 styled Shorter "can you check the reprot? i will send it after" "Can you check the report? I will send it after." "can you check the report? i will send it after."
