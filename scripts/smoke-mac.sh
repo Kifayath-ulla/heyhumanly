@@ -79,7 +79,7 @@ check "I should of course call, and I should of course check." "I should of cour
 check "I should of course check" "Of course I should have checked" "Of course I should have checked"
 styled Shorter "we was late, their is a bug" "We were late due to a bug." "we were late, there is a bug"
 styled Professional "Can you send the report today?" "Could you send the report today? I apologize for any confusion." "Could you send the report today?"
-styled Professional "can u read its fine print? i dont get it" "Can you please clarify what you mean by \"its fine print\"? I'm not sure I understand what you're referring to." "can u read its fine print? I don't get it"
+styled Professional "can u read its fine print? i dont get it" "Can you please clarify what you mean by \"its fine print\"? I'm not sure I understand what you're referring to." "can u read its fine print? i don't get it"
 styled Friendly "Can you send the report today?" "Could you send the report today? Hope you have a great day!" "Could you send the report today? Hope you have a great day!"
 styled Professional "we was late, their is a bug" "we apologize for the delay." "we were late, there is a bug"
 styled Friendly "their is a problem with the login page and we was not told" "I'm sorry to hear there's an issue with the login page. Let me know if you need any help troubleshooting." "there is a problem with the login page and we were not told"
