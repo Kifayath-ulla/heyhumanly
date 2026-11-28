@@ -464,7 +464,8 @@
   // rewrite whose content words are all new (none of the writer's) falls back to the deterministic fixes. Friendly may add warmth and sentences,
   // so it only gets the assistant and content checks. Same as TextSafety.swift (dropInvented).
   const CAUSAL = /\b(?:due to|because|cuz|coz|bcuz|b\/c|therefore|as a result|caused by|so that|hence|thus)\b/gi;
-  const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\bhope this helps\b/gi;
+  const ADDED_CHAT_SLANG = 'idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg'.split(' ');
+  const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b/gi;
   const INTRO = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b/gi;
   const APOLOGY = /\b(?:apologi[sz]e[sd]?|apologies|sorry|sry|srry|soz|my (?:mistake|bad)|oops)\b/gi;
   const STOP = new Set(['have', 'that', 'this', 'with', 'from', 'your', 'will', 'would', 'could', 'should', 'there', 'their', 'what', 'when', 'been',
@@ -474,6 +475,9 @@
     const hits = (re, s) => (s.replace(CODE, ' ').match(re) || []).length;
     const fallback = /`[^`\n]+`/.test(original) ? original : fixGrammar(original, fixTypos(original, original));
     if (!friendly && hits(CAUSAL, rewrite) > hits(CAUSAL, original) + hits(/\bbc\b/g, original)) return fallback;
+    const originalText = original.replace(CODE, ' '), rewriteText = rewrite.replace(CODE, ' ');
+    if (ADDED_CHAT_SLANG.some((short) => countWord(short, rewriteText) > 0 && countWord(short, originalText) === 0 &&
+      !(SLANG_EXPANSIONS[short] || []).some((long) => original.toLowerCase().includes(long)))) return fallback;
     // The writer's own slang spelled out ("lmk if thats ok" → "let me know if that is okay") is not added content.
     const known = (s) => {
       const spelled = Object.entries({ ...SLANG_EXPANSIONS, ok: ['okay'] }).filter(([short]) => countWord(short, s.replace(CODE, ' '))).map(([, longs]) => longs.join(' '));
@@ -561,10 +565,33 @@
     const own = original.replace(CODE, ' ').trim().split(/(?<=[.!?])\s+/).slice(1).some((s) => I_LEAD.test(s) && verb(s, I_LEAD) === v && NOT.test(s) === NOT.test(r));
     return /\?/.test(o) && YOU.test(o) && !ME.test(o) && I_LEAD.test(r) && !YOU.test(r) && !/\?/.test(r) && (asked.has(v) || asked.has(ANSWER[v])) && !own;
   }
+  // The writer's question or "lmk", with no question or request left, was answered instead of rewritten ("can someone explain why…" → "Redis is great…").
+  const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:who|what(?!\s+(?:is|was)(?:\s+\p{L}+){1,4}\s+(?:is|was)\b(?!\s+(?:it|there|they|he|she|we|you|u|i)\b))|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/iu;
+  const LMK = /\b(?:lmk|let me know)\b/i;
+  const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
+  const ASK_VERB = /^\W*(?:can|could|would|will)\s+(?:u|you|someone|anyone|anybody)\s+(?:please\s+|pls\s+|plz\s+)?(\p{L}+)/iu;
+  const FIRST_WORD = /^\W*(\p{L}+)/u;
+  const REQUESTED_VERB_OF = /^\W*\p{L}+\s+of\b/iu;
+  const COPULA = /\b(?:is|are|was|were|has been|have been)\b/i;
+  const dropsAsk = (original, rewrite) => {
+    const o = original.replace(CODE, ' ');
+    const plainRewrite = rewrite.replace(CODE, ' ');
+    const split = (text) => text.split(/[.!?,;]\s+|\n/);
+    const originalSegments = split(o), rewriteSegments = split(plainRewrite);
+    const verbs = originalSegments.map((s) => (s.trim().match(ASK_VERB) || [])[1]?.toLowerCase()).filter(Boolean);
+    const rewriteSentences = plainRewrite.split(/(?<=[.!?])\s+|\n/);
+    const startsWithRequestedVerb = verbs.some((verb) => rewriteSentences.some((s) => {
+      const sentence = s.trim();
+      return (sentence.match(FIRST_WORD) || [])[1]?.toLowerCase() === verb &&
+        !REQUESTED_VERB_OF.test(sentence) && !COPULA.test(sentence);
+    }));
+    const stillAsked = STILL_ASKED.test(plainRewrite) || rewriteSegments.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
+    return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && !stillAsked;
+  };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").
   const ownOpener = (original, op) => original.toLowerCase().replace(/’/g, "'").includes(op) ||
     new RegExp('(?:^|[.!?]\\s+)\\W*' + op.replace(/'/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(original.toLowerCase().replace(/['’]/g, '').trim());
-  const replies = (original, rewrite) => (opener(rewrite) !== '' && !(ACK.test(original) && (!original.includes('?') || rewrite.includes('?'))) && !ownOpener(original, opener(rewrite))) || (ASKS.test(original) && OFFERS.test(rewrite) && !OFFERS.test(original)) || swapsSpeaker(original, rewrite);
+  const replies = (original, rewrite) => (opener(rewrite) !== '' && !(ACK.test(original) && (!original.includes('?') || rewrite.includes('?'))) && !ownOpener(original, opener(rewrite))) || (ASKS.test(original) && OFFERS.test(rewrite) && !OFFERS.test(original)) || swapsSpeaker(original, rewrite) || dropsAsk(original, rewrite);
   const dropReply = (original, rewrite) =>
     !replies(original, rewrite) ? rewrite : /`[^`\n]+`/.test(original) ? original : fixGrammar(original, fixTypos(original, original));
   // A leading "Sure," the writer didn't type is filler when a rewrite follows it ("Sure, could you send…"), not a reply.

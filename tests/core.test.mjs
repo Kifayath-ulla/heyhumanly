@@ -292,6 +292,53 @@ test('dropReply: answering the message instead of rewriting it falls back to the
   assert.equal(HH.slangFor('friendly')('Can you check? I will send it after.', "Could you check? I'll send it after."), "Could you check? I'll send it after.");
 });
 
+test('dropReply: answered questions and lmk requests fall back to the safe fixes', () => {
+  const redis = "can someone explain why we're using redis here instead of just caching in memory";
+  assert.equal(HH.slangFor('friendly')(redis, "Redis is great for caching because it's super fast. Plus, it's persistent."),
+    HH.fixGrammar(redis, HH.fixTypos(redis, redis)));
+  const lunch = 'lmk when ur back from lunch and we can pair on this';
+  assert.equal(HH.slangFor('shorter')(lunch, "when ur back from lunch, let's pair up on this."),
+    HH.fixGrammar(lunch, HH.fixTypos(lunch, lunch)));
+  const offsite = 'is the offsite still happening or did it get cancelled';
+  assert.equal(HH.slangFor('formal')(offsite, 'The offsite is still happening.'),
+    HH.fixGrammar(offsite, HH.fixTypos(offsite, offsite)));
+  const release = 'pls review my PR before EOD if possible, its blocking the release';
+  assert.equal(HH.slangFor('shorter')(release, 'pls review my PR before EOD if possible, its blocking the release idk'),
+    HH.fixGrammar(release, HH.fixTypos(release, release)));
+});
+
+test('dropReply: a rewrite keeps an ask when it retains its question or request', () => {
+  assert.equal(HH.slangFor('shorter')('Can you resend the checklist?', 'Resend the checklist.'), 'Resend the checklist.');
+  const report = 'Can you review the report?';
+  assert.equal(HH.slangFor('formal')(report, 'Review of the report is complete.'),
+    HH.fixGrammar(report, HH.fixTypos(report, report)));
+  const original = 'is the sevrer ready';
+  const actual = HH.slangFor('polish')(original, 'Is the server ready');
+  assert.equal(actual, 'Is the server ready');
+  assert.notEqual(actual, HH.fixGrammar(original, HH.fixTypos(original, original)));
+  const whos = 'whos owning the migration to postgres 16';
+  assert.equal(HH.slangFor('formal')(whos, 'Alex owns the migration to Postgres 16.'),
+    HH.fixGrammar(whos, HH.fixTypos(whos, whos)));
+});
+
+test('dropReply: a pseudo-cleft statement is not treated as a question', () => {
+  assert.equal(HH.slangFor('formal')('What is important is that we ship on time', 'Shipping on time is what matters.'), 'Shipping on time is what matters.');
+  const mfa = 'what is mfa is it required';
+  assert.equal(HH.slangFor('formal')(mfa, 'MFA is required.'),
+    HH.fixGrammar(mfa, HH.fixTypos(mfa, mfa)));
+  const release = 'whats blocking the release';
+  assert.equal(HH.slangFor('formal')(release, 'What is blocking the release is a login bug.'),
+    HH.fixGrammar(release, HH.fixTypos(release, release)));
+});
+
+test('dropReply: keeps rewrites that still ask or are not questions', () => {
+  assert.equal(HH.slangFor('formal')('can u send me the file', 'Please send me the file.'), 'Please send me the file.');
+  assert.equal(HH.slangFor('formal')('have a great weekend', 'Have a great weekend!'), 'Have a great weekend!');
+  assert.equal(HH.slangFor('formal')('is it ready', 'I would like to know whether it is ready.'), 'I would like to know whether it is ready.');
+  assert.equal(HH.slangFor('friendly')('do it now, its blocking the release', "Do it now, it's blocking the release!"), "Do it now, it's blocking the release!");
+  assert.equal(HH.slangFor('shorter')('can we push the demo to next tuesday? the backend isnt ready yet', "Can we push the demo to Tuesday? Backend isn't ready."), "Can we push the demo to Tuesday? Backend isn't ready.");
+});
+
 test('a rewrite that swaps who is speaking falls back to the safe fixes', () => {
   const late = 'Im running 10 mins late, start without me', lunch = 'r u free for lunch on thursday? theres a new ramen place near the office';
   assert.equal(HH.slangFor('formal')(late, 'You are running 10 minutes late, and I need to start without you.'), HH.fixGrammar(late, HH.fixTypos(late, late)));
@@ -340,6 +387,13 @@ test('dropInvented: no made-up causes or sentences, except in Friendly', () => {
   assert.equal(HH.dropInvented('use `a` here, it is slow', 'Use `a` here because it is slow.'), 'use `a` here, it is slow');
 });
 
+test('dropInvented: new chat slang falls back, but the writer’s expansion permits shorthand', () => {
+  const original = 'pls review my PR before EOD if possible, its blocking the release';
+  assert.equal(HH.slangFor('shorter')(original, 'pls review my PR before EOD if possible, its blocking the release idk'),
+    HH.fixGrammar(original, HH.fixTypos(original, original)));
+  assert.equal(HH.slangFor('shorter')('to be honest i think we should wait', 'tbh we should wait'), 'tbh we should wait');
+});
+
 test('dropInvented: an invented apology or assistant reply never replaces the writer', () => {
   assert.equal(HH.dropInvented('we was late, their is a bug', 'we apologize for the delay.'), 'we were late, there is a bug');
   assert.equal(HH.slangFor('formal')('we was late, their is a bug', 'We apologize for the delay.'), 'we were late, there is a bug');
@@ -365,6 +419,16 @@ test('dropInvented: an invented apology or assistant reply never replaces the wr
   assert.equal(HH.slangFor('formal')("It wasn't my fault, the server was down.", 'I apologize, the server was down.'), "It wasn't my fault, the server was down.");
   assert.equal(HH.slangFor('formal')('i did not break it', 'It was not my fault.'), 'It was not my fault.');
   assert.equal(HH.slangFor('short')('I am writing to express my gratitude.', 'Thank you.'), 'Thank you.');
+});
+
+test('dropInvented: an invented clarification reply falls back to the safe fixes', () => {
+  const original = 'can u read its fine print? i dont get it';
+  assert.equal(HH.slangFor('formal')(original, 'Can you please clarify what you mean by "its fine print"? I\'m not sure I understand what you\'re referring to.'),
+    HH.fixGrammar(original, HH.fixTypos(original, original)));
+  assert.equal(HH.slangFor('formal')(original, 'Could you please clarify what you mean by "its fine print"? I\'m not sure I fully understand it.'),
+    HH.fixGrammar(original, HH.fixTypos(original, original)));
+  assert.equal(HH.slangFor('formal')(original, "Can you read its fine print? I don't understand it."), "Can you read its fine print? I don't understand it.");
+  assert.equal(HH.slangFor('formal')('can u explain what u mean by that', 'Could you explain what you mean by that?'), 'Could you explain what you mean by that?');
 });
 
 test('Professional may spell out the writer’s own slang reason, apology or acknowledgment', () => {
