@@ -97,6 +97,7 @@ enum TextSafety {
     /// or a rewrite whose content words are all new (none of the writer's) falls back to the deterministic fixes. Friendly may add warmth and
     /// sentences, so it only gets the assistant and content checks. Mirrored in extension/core.js (dropInvented).
     private static let causal = try! NSRegularExpression(pattern: "\\b(?:due to|because|cuz|coz|bcuz|b/c|therefore|as a result|caused by|so that|hence|thus)\\b", options: .caseInsensitive)
+    private static let addedChatSlang: Set<String> = Set("idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg".split(separator: " ").map(String.init))
     private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\bhope this helps\\b", options: .caseInsensitive)
     private static let lowercaseBc = try! NSRegularExpression(pattern: "\\bbc\\b")
     private static let intro = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b", options: .caseInsensitive)
@@ -120,6 +121,12 @@ enum TextSafety {
         let fallback = codeRanges(original as NSString).isEmpty ? apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang) : original
         // A lowercase "bc" the writer typed is a reason; one in the rewrite may be a lowercased place name (BC).
         if !friendly && hits(causal, rewrite) > hits(causal, original) + hits(lowercaseBc, original) { return fallback }
+        let originalText = plain(original), rewriteText = plain(rewrite)
+        if addedChatSlang.contains(where: { word in
+            guard count(word, in: rewriteText) > 0, count(word, in: originalText) == 0 else { return false }
+            let expansions = slang.first { $0.0 == word }?.1 ?? []
+            return !expansions.contains { original.range(of: $0, options: .caseInsensitive) != nil }
+        }) { return fallback }
         // The writer's own slang spelled out ("lmk if thats ok" → "let me know if that is okay") is not added content.
         func known(_ s: String) -> Set<String> {
             let fixed = apply(original: s, rewrite: s, preserve: preserve)
@@ -223,6 +230,34 @@ enum TextSafety {
     private static let leadIntro = try! NSRegularExpression(pattern: "^\\W*(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b[^.!?:\\n]*[.!:]?\\s*", options: .caseInsensitive)
     private static let asks = try! NSRegularExpression(pattern: "\\b(?:can|could|would|will) you\\b", options: .caseInsensitive)
     private static let offers = try! NSRegularExpression(pattern: "\\bI(?:['’]ll| will| can(?!['’]t)| could)\\b", options: .caseInsensitive)
+    private static let asked = try! NSRegularExpression(
+        pattern: "^\\W*(?:(?:is|are|was|were)\\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\\b|"
+            + "(?:can|could|would|will|do|does|did|should|has|have|r)\\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\\b|"
+            + "(?:who|what|why|how|when|where|which)(?:['’]?s\\b|\\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\\b)|"
+            + "(?:whos|whats|hows|wheres)\\b)",
+        options: .caseInsensitive
+    )
+    private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
+    private static let stillAsked = try! NSRegularExpression(
+        pattern: "\\?|\\b(?:can|could|would|will) (?:you|u|someone|anyone)\\b|"
+            + "\\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\\b",
+        options: .caseInsensitive
+    )
+    private static let askSplit = try! NSRegularExpression(pattern: "[.!?,;]\\s+|\\n")
+
+    private static func dropsAsk(original: String, rewrite: String) -> Bool {
+        func plain(_ text: String) -> String {
+            codeRegex.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: " ")
+        }
+        func has(_ regex: NSRegularExpression, _ text: String) -> Bool {
+            regex.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil
+        }
+        let o = plain(original)
+        let ns = o as NSString
+        let segments = askSplit.stringByReplacingMatches(in: o, range: NSRange(location: 0, length: ns.length), withTemplate: "\n").components(separatedBy: "\n")
+        let askedSomething = o.contains("?") || segments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
+        return askedSomething && !has(stillAsked, plain(rewrite))
+    }
 
     /// A leading "Sure," the writer didn't type is filler when a rewrite follows it ("Sure, could you send…"), not a reply.
     /// Mirrored in extension/core.js (dropFiller).
@@ -310,7 +345,7 @@ enum TextSafety {
         }
         let acked = has(ack, original) && (!original.contains("?") || rewrite.contains("?"))
         let answers = (lead.map { !acked && !own($0) } ?? false) || (has(asks, original) && has(offers, rewrite) && !has(offers, original))
-            || swapsSpeaker(original: original, rewrite: rewrite)
+            || swapsSpeaker(original: original, rewrite: rewrite) || dropsAsk(original: original, rewrite: rewrite)
         guard answers else { return rewrite }
         return codeRanges(original as NSString).isEmpty ? apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang) : original
     }
