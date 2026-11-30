@@ -159,6 +159,9 @@ test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', ()
   assert.equal(HH.fixTypos("I recieve an error saying 'recieve'.", "I recieve an error saying 'recieve'."), "I receive an error saying 'recieve'.");
   // A link the model edited goes back to the writer's.
   assert.equal(HH.fixTypos('it doesnt work, see https://x.com/doesnt-load', "It doesn't work, see https://x.com/doesn't-load."), "It doesn't work, see https://x.com/doesnt-load.");
+  assert.equal(HH.fixTypos('admin guide: https://x.com/admin, user guide: https://x.com/user-guide', 'User guide: https://x.com/users-guide; admin guide: https://x.com/admin.'), 'User guide: https://x.com/user-guide; admin guide: https://x.com/admin.');
+  assert.equal(HH.fixTypos('see https://en.wikipedia.org/wiki/Mercury_(planet)', 'See https://en.wikipedia.org/wiki/Mercury_%28planet%29.'), 'See https://en.wikipedia.org/wiki/Mercury_(planet).');
+  assert.equal(HH.fixTypos('(see https://en.wikipedia.org/wiki/Mercury_(planet))', '(See https://en.wikipedia.org/wiki/Mercury_%28planet%29)'), '(See https://en.wikipedia.org/wiki/Mercury_(planet))');
   assert.equal(HH.fixTypos('i recieve it daily', 'i recieve it daily'), 'i receive it daily');
   assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
   assert.equal(HH.fixTypos('thats fine', 'That is fine.'), 'That is fine.');

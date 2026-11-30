@@ -270,11 +270,18 @@
     return out + rewrite.slice(at);
   }
   // A link the model edited ("/doesnt-load" → "/doesn't-load") goes back to the writer's (same as TextSafety.swift).
-  const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"`]*[^\s<>"'`.,!?;:)\]]/gi;
+  // A closing ")" stays only when balanced, as in /wiki/Mercury_(planet).
+  const LINK = /\b(?:https?:\/\/|www\.)(?:[^\s<>"`()]|\([^\s<>"`()]*\))*(?:[^\s<>"'`.,!?;:()\]]|\([^\s<>"`()]*\))/gi;
   function keepLinks(original, rewrite) {
-    const ol = original.match(LINK) || [], have = new Set(ol);
-    let k = 0;
-    return ol.length && (rewrite.match(LINK) || []).length === ol.length ? rewrite.replace(LINK, (l) => (have.has(l) ? (k++, l) : ol[k++])) : rewrite;
+    const left = original.match(LINK) || [], got = rewrite.match(LINK) || [];
+    if (!left.length || got.length !== left.length) return rewrite;
+    // Links kept exactly stay, wherever the rewrite moved them; each edited one goes back to the closest unused original.
+    const edited = got.filter((l) => { const k = left.indexOf(l); if (k < 0) return true; left.splice(k, 1); return false; });
+    const back = new Map(edited.map((l) => {
+      const k = left.reduce((best, o, i) => (editDistance(o, l) < editDistance(left[best], l) ? i : best), 0);
+      return [l, left.splice(k, 1)[0]];
+    }));
+    return rewrite.replace(LINK, (l) => back.get(l) || l);
   }
   function fixTypos(original, rewrite) {
     let out = keepMentions(original, keepLinks(original, rewrite));

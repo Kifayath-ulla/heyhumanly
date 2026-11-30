@@ -586,17 +586,26 @@ enum TextSafety {
     private static func isQuoted(_ location: Int, in ranges: [NSRange]) -> Bool { ranges.contains { NSLocationInRange(location, $0) } }
 
     /// A link the model edited ("/doesnt-load" → "/doesn't-load") goes back to the writer's. Mirrored in extension/core.js (keepLinks).
-    private static let linkRegex = try! NSRegularExpression(pattern: "\\b(?:https?://|www\\.)[^\\s<>\"`]*[^\\s<>\"'`.,!?;:)\\]]", options: .caseInsensitive)
+    /// A closing ")" stays only when balanced, as in /wiki/Mercury_(planet).
+    private static let linkRegex = try! NSRegularExpression(pattern: "\\b(?:https?://|www\\.)(?:[^\\s<>\"`()]|\\([^\\s<>\"`()]*\\))*(?:[^\\s<>\"'`.,!?;:()\\]]|\\([^\\s<>\"`()]*\\))", options: .caseInsensitive)
     static func keepLinks(original: String, rewrite: String) -> String {
         let on = original as NSString, rn = rewrite as NSString
-        let links = linkRegex.matches(in: original, range: NSRange(location: 0, length: on.length)).map { on.substring(with: $0.range) }
+        var left = linkRegex.matches(in: original, range: NSRange(location: 0, length: on.length)).map { on.substring(with: $0.range) }
         let got = linkRegex.matches(in: rewrite, range: NSRange(location: 0, length: rn.length))
-        guard !links.isEmpty, got.count == links.count else { return rewrite }
-        let have = Set(links)
-        var out = rn
-        for (m, link) in zip(got, links).reversed() where !have.contains(rn.substring(with: m.range)) {
-            out = out.replacingCharacters(in: m.range, with: link) as NSString
+        guard !left.isEmpty, got.count == left.count else { return rewrite }
+        // Links kept exactly stay, wherever the rewrite moved them; each edited one goes back to the closest unused original.
+        var edited: [NSRange] = []
+        for m in got {
+            if let k = left.firstIndex(of: rn.substring(with: m.range)) { left.remove(at: k) } else { edited.append(m.range) }
         }
+        var swaps: [(NSRange, String)] = []
+        for range in edited {
+            let l = rn.substring(with: range)
+            guard let k = left.indices.min(by: { distance(left[$0], l) < distance(left[$1], l) }) else { break }
+            swaps.append((range, left.remove(at: k)))
+        }
+        var out = rn
+        for (range, link) in swaps.reversed() { out = out.replacingCharacters(in: range, with: link) as NSString }
         return out as String
     }
 
