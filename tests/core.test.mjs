@@ -351,6 +351,8 @@ test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary r
   assert.equal(run('formal', 'what can i do to help with the rollout?', 'How can I help with the rollout?'), 'How can I help with the rollout?');
   const bugQ = 'not sure if this is a bug? the export skips empty rows';
   assert.equal(run('formal', bugQ, "You're not sure if this is a bug? The export skips empty rows."), safe(bugQ));
+  const conf = 'confused about the policy, does it apply to contractors?';
+  assert.equal(run('formal', conf, "You're confused about the policy. Does it apply to contractors?"), safe(conf));
   const still = 'still not sure whether to approve the merge';
   assert.equal(run('formal', still, "You're still not sure whether to approve the merge."), safe(still));
   assert.equal(run('friendly', 'stuck on the login screen? try restarting the app', "You're stuck on the login screen? Try restarting the app."), "You're stuck on the login screen? Try restarting the app.");

@@ -558,7 +558,7 @@
   // Answers that reword the word asked about: "r u free?" → "I'm available."
   const ANSWER = { avai: 'free', free: 'avai' }, NOT = /\b(?:not|never|\w+n['’]t|cant|dont|wont|isnt|arent|wasnt|didnt|doesnt)\b/i;
   // "not sure…" is the writer's own doubt even as a question; "stuck…?" may ask the reader.
-  const STATE_LEAD = /^\W*(?:(?:still|just|really|so|honestly|kinda)\s+)*(?:not sure|unsure|(?:confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\b(?![^.!?\n]*\?))/i;
+  const STATE_LEAD = /^\W*(?:(?:still|just|really|so|honestly|kinda)\s+)*(?:not sure|unsure|(?:confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\b(?![^.!?,;\n]*\?))/i;
   const STATE_YOU = /\byou(?:['’]re| are| were| seem| feel)\b|\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\b/i;
   const REQUEST_YOU = /\b(?:can|could|would|will|do|did|have|are|thank)\s+(?:you|u)\b/gi;
   function swapsSpeaker(original, rewrite) {
