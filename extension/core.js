@@ -481,10 +481,12 @@
     'were', 'they', 'just', 'more', 'need', 'also', 'about', 'into', 'them', 'then', 'than', 'some', 'please', 'thanks', 'thank']);
   const contentWords = (s) => new Set(tokens(s).filter((w) => w.length > 3 && !STOP.has(w)).map((w) => w.slice(0, 4)));
   function dropInvented(original, rewrite, friendly = false) {
-    const hits = (re, s) => (s.replace(CODE, ' ').match(re) || []).length;
+    // Backticks the writer never typed aren't code, so text the model wraps in them is still checked.
+    const plain = (s) => (/`[^`\n]+`/.test(original) ? s.replace(CODE, ' ') : s.replace(/`/g, ''));
+    const hits = (re, s) => (plain(s).match(re) || []).length;
     const fallback = /`[^`\n]+`/.test(original) ? original : fixGrammar(original, fixTypos(original, original));
     if (!friendly && hits(CAUSAL, rewrite) > hits(CAUSAL, original) + hits(/\bbc\b/g, original)) return fallback;
-    const originalText = original.replace(CODE, ' '), rewriteText = rewrite.replace(CODE, ' ');
+    const originalText = plain(original), rewriteText = plain(rewrite);
     if (ADDED_CHAT_SLANG.some((short) => countWord(short, rewriteText) > 0 && countWord(short, originalText) === 0 &&
       !(SLANG_EXPANSIONS[short] || []).some((long) => original.toLowerCase().includes(long)))) return fallback;
     if (PROMPT_ECHO.test(rewriteText) && !PROMPT_ECHO.test(originalText)) return fallback;
@@ -500,9 +502,9 @@
     const lead = rewrite.split(/(?<=[.!?])\s+/)[0].replace(INTRO, ' ');
     if (hits(ASSISTANT, lead) > hits(ASSISTANT, original)) return fallback;
     if (hits(ASSISTANT, out) > hits(ASSISTANT, original)) return fallback;
-    const leadText = lead.replace(CODE, ' '), outText = out.replace(CODE, ' ');
+    const leadText = plain(lead), outText = plain(out);
     if ((DETAILS_ASK.test(leadText) || DETAILS_ASK.test(outText)) && !ownDetailsAsk(original)) return fallback;
-    if ((CLARIFY_ASK.test(leadText) || CLARIFY_ASK.test(outText)) && !STILL_ASKED.test(original.replace(CODE, ' ')) && !CLARIFY_VERB.test(original.replace(CODE, ' '))) return fallback;
+    if ((CLARIFY_ASK.test(leadText) || CLARIFY_ASK.test(outText)) && !STILL_ASKED.test(originalText) && !CLARIFY_VERB.test(originalText)) return fallback;
     if (!friendly && hits(APOLOGY, out) > hits(APOLOGY, original)) return fallback;
     // A rewrite whose content words are all new replaced the message instead of rewriting it.
     const kept = contentWords(out.replace(/`/g, ' '));
