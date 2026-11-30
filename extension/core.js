@@ -468,7 +468,7 @@
   const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b|\bwhat (?:else )?(?:do|can) (?:you|u) need help with\b/gi;
   // "Could you please provide more details…?" asks the writer, unless the writer already asked for details.
   const DETAILS_ASK = /\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give|send)(?: me| us)? (?:more|some|additional|further) (?:details?|info|information|context)\b/i;
-  const DETAILS_WORDS = /\b(?:details?|info|information|context)\b|\btell (?:me|us) more\b/i;
+  const DETAILS_WORDS = /\b(?:details?|info|information|context)\b|\b(?:tell (?:me|us)|share|say|explain) (?:a (?:bit|little) )?more\b/i;
   const ownDetailsAsk = (text) => DETAILS_WORDS.test(text) && STILL_ASKED.test(text);
   // The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
   const PROMPT_ECHO = /\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\b/i;
