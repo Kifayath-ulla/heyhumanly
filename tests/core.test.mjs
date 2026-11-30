@@ -347,6 +347,8 @@ test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary r
   assert.equal(run('formal', 'do this by friday pls', 'Please complete this by Friday.'), 'Please complete this by Friday.');
   const demo = 'what time does the demo start?';
   assert.equal(run('formal', demo, 'How can I help with the demo?'), safe(demo));
+  const weekend = 'does the contract cover weekend support?';
+  assert.equal(run('formal', weekend, 'How can I help with weekend support?'), safe(weekend));
   assert.equal(run('formal', 'what can i do to support the rollout?', 'How can I help with the rollout?'), 'How can I help with the rollout?');
   assert.equal(run('formal', 'what can i do to help with the rollout?', 'How can I help with the rollout?'), 'How can I help with the rollout?');
   const bugQ = 'not sure if this is a bug? the export skips empty rows';

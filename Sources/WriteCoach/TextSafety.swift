@@ -246,6 +246,7 @@ enum TextSafety {
         options: .caseInsensitive
     )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
+    private static let ownOffer = try! NSRegularExpression(pattern: "\\b(?:to|can i|i can|could i|i could)\\s+(?:help|assist|support)\\b", options: .caseInsensitive)
     private static let helpOffer = try! NSRegularExpression(pattern: "\\bhow (?:can|may) I (?:help|assist)\\b", options: .caseInsensitive)
     private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| might be| may be)\\s+(?:trying|looking|asking|wondering|referring|hoping|working)\\b|\\b(?:sounds|seems|looks) like you\\b|\\bwhy (?:do|did|would) you (?:want|need)\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
@@ -302,7 +303,7 @@ enum TextSafety {
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
         // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && o.range(of: "\\b(?:help|assist|support)", options: [.regularExpression, .caseInsensitive]) == nil)
+        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && !has(ownOffer, o))
         return askedSomething && (!stillAsked || asksWriter)
     }
 
