@@ -121,10 +121,10 @@ enum TextSafety {
     static func dropInvented(original: String, rewrite: String, preserve: [String] = [], keepSlang slang: Bool = true, friendly: Bool = false) -> String {
         // Backticks the writer never typed aren't code, so text the model wraps in them is still checked.
         let ownCode = !codeRanges(original as NSString).isEmpty
-        func plain(_ s: String) -> String {
-            guard ownCode else { return s.replacingOccurrences(of: "`", with: "") }
-            return codeRegex.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: " ")
+        func noCode(_ s: String) -> String {
+            codeRegex.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: " ")
         }
+        func plain(_ s: String) -> String { ownCode ? noCode(s) : s.replacingOccurrences(of: "`", with: "") }
         func hits(_ re: NSRegularExpression, _ s: String) -> Int {
             let p = plain(s)
             return re.numberOfMatches(in: p, range: NSRange(location: 0, length: (p as NSString).length))
@@ -163,7 +163,7 @@ enum TextSafety {
         let kept = contentWords(out.replacingOccurrences(of: "`", with: " "))
         if written.count >= 3 && !kept.isEmpty && seen.isDisjoint(with: kept) { return fallback }
         // A rewrite that drops the writer's request ("…tests. pls fix asap" → "…tests.") loses what they asked for.
-        if !friendly, dropsRequest(original: plain(original), rewrite: plain(out)) { return fallback }
+        if !friendly, dropsRequest(original: noCode(original), rewrite: noCode(out)) { return fallback }
         return out
     }
 

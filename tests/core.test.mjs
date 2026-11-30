@@ -394,6 +394,8 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   const rows = 'not sure if this is a bug or expected, the export skips empty rows';
   assert.equal(run('formal', rows, 'The export skips empty rows. `Could you please clarify if this is expected?`'), safe(rows));
   assert.equal(run('formal', rows, '`Could you please provide more details on the context?` The export skips empty rows.'), safe(rows));
+  const ask = 'the tests fail on main. pls fix asap';
+  assert.equal(run('formal', ask, 'The tests fail on main. `Should I open a ticket?`'), safe(ask));
   assert.equal(run('formal', 'can u confirm the time?', 'Could you please confirm the time?'), 'Could you please confirm the time?');
   const det = 'can u share more details on the outage?';
   assert.equal(run('friendly', det, 'The outage was caused by a bad deploy. Hope this helps.'), safe(det));

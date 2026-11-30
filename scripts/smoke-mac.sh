@@ -60,6 +60,7 @@ styledLacks Friendly "can someone explain why we're using redis here instead of 
 styledLacks Friendly "is it ok if i take friday off? the sprint work is done" "why not give friday a break? the sprint work is all wrapped up, so it's perfect for a little relaxation." "why not"
 styledLacks Professional "not sure if this is a bug or expected, the export skips empty rows" "You're unsure if this is a bug or an expected behavior, right? The export is skipping empty rows." "unsure"
 styledLacks Professional "not sure if this is a bug or expected, the export skips empty rows" "The export skips empty rows. `Could you please clarify if this is expected?`" "clarify"
+styledLacks Professional "the tests fail on main. pls fix asap" "The tests fail on main. `Should I open a ticket?`" "ticket"
 styledLacks Shorter "does the contract cover weekend support or just weekdays" "The contract covers only weekdays, not weekends." "covers only"
 styledLacks Friendly "can someone explain why we're using redis here instead of just caching in memory" "Why not share what you're trying to achieve with Redis? It sounds like you might be looking for a more scalable solution." "trying to achieve"
 styled Friendly "thx for the help. i has a question" "No problem at all! Shoot, what's your question?" "thx for the help. i have a question"
