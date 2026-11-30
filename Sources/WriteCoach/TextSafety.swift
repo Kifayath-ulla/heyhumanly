@@ -568,10 +568,14 @@ enum TextSafety {
         }
         var out = overrides.isEmpty ? rewrite : set.text(accepted: Set(set.changes.map(\.id)), overrides: overrides)
         for (typo, right) in typos where out.lowercased().contains(typo) {
-            let re = try! NSRegularExpression(pattern: "\\b\(typo)\\b", options: [.caseInsensitive])
+            // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence is a name ("Arent Fox").
+            let re = try! NSRegularExpression(pattern: "(?<![\\w/.\\-])\(typo)(?![\\w/\\-])", options: [.caseInsensitive])
             let ns = out as NSString
             for m in re.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
-                out = (out as NSString).replacingCharacters(in: m.range, with: matchCase(right, like: ns.substring(with: m.range)))
+                let word = ns.substring(with: m.range), before = ns.substring(to: m.range.location)
+                if word.range(of: "^[A-Z][a-z]", options: .regularExpression) != nil,
+                   before.range(of: "[^.!?\\s]\\s*$", options: .regularExpression) != nil { continue }
+                out = (out as NSString).replacingCharacters(in: m.range, with: matchCase(right, like: word))
             }
         }
         return out

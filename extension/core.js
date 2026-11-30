@@ -251,9 +251,10 @@
     let out = rewrite;
     const had = new Set(words(original));
     for (const [typo, right] of Object.entries(TYPOS)) {
-      const re = new RegExp('\\b' + typo + '\\b', 'gi'), hits = original.match(re);
+      // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence is a name ("Arent Fox").
+      const re = new RegExp('(?<![\\w/.\\-])' + typo + '(?![\\w/\\-])', 'gi'), hits = original.match(re);
       if (!hits) continue;
-      if (re.test(out)) { out = out.replace(re, (m) => matchCase(right, m)); continue; }
+      if (re.test(out)) { out = out.replace(re, (m, i, s) => (/^[A-Z][a-z]/.test(m) && /[^.!?\s]\s*$/.test(s.slice(0, i)) ? m : matchCase(right, m))); continue; }
       // The model swapped the typo for a different near word ("teh" → "tbh"): use the intended one.
       // Only a new word with the same first letter, once per typo, so unrelated new words are left alone.
       // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a near word to swap.
