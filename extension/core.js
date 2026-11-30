@@ -471,6 +471,7 @@
   const DETAILS_WORDS = /\b(?:details?|info|information|context)\b|\b(?:tell (?:me|us)|share|say|explain) (?:a (?:bit|little) )?more\b(?!\s+of\b)/i;
   // "Could you please clarify/confirm…?" asks the reader something the writer never asked.
   const CLARIFY_ASK = /\b(?:could|can|would) (?:you|u) (?:please )?(?:clarify|confirm|elaborate|advise)\b/i;
+  const CLARIFY_VERB = /\b(?:clarif|confirm|elaborat|advis)/i;
   const ownDetailsAsk = (text) => DETAILS_WORDS.test(text) && STILL_ASKED.test(text);
   // The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
   const PROMPT_ECHO = /\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\b/i;
@@ -500,7 +501,7 @@
     if (hits(ASSISTANT, lead) > hits(ASSISTANT, original)) return fallback;
     if (hits(ASSISTANT, out) > hits(ASSISTANT, original)) return fallback;
     if ((DETAILS_ASK.test(lead) || DETAILS_ASK.test(out)) && !ownDetailsAsk(original)) return fallback;
-    if ((CLARIFY_ASK.test(lead) || CLARIFY_ASK.test(out)) && !STILL_ASKED.test(original.replace(CODE, ' '))) return fallback;
+    if ((CLARIFY_ASK.test(lead) || CLARIFY_ASK.test(out)) && !STILL_ASKED.test(original.replace(CODE, ' ')) && !CLARIFY_VERB.test(original)) return fallback;
     if (!friendly && hits(APOLOGY, out) > hits(APOLOGY, original)) return fallback;
     // A rewrite whose content words are all new replaced the message instead of rewriting it.
     const kept = contentWords(out.replace(/`/g, ' '));
