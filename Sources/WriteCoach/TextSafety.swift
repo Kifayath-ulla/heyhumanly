@@ -98,7 +98,9 @@ enum TextSafety {
     /// sentences, so it only gets the assistant and content checks. Mirrored in extension/core.js (dropInvented).
     private static let causal = try! NSRegularExpression(pattern: "\\b(?:due to|because|cuz|coz|bcuz|b/c|therefore|as a result|caused by|so that|hence|thus)\\b", options: .caseInsensitive)
     private static let addedChatSlang: Set<String> = Set("idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg".split(separator: " ").map(String.init))
-    private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b", options: .caseInsensitive)
+    private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b", options: .caseInsensitive)
+    /// The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
+    private static let promptEcho = try! NSRegularExpression(pattern: "\\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\\b", options: .caseInsensitive)
     private static let lowercaseBc = try! NSRegularExpression(pattern: "\\bbc\\b")
     private static let intro = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b", options: .caseInsensitive)
     private static let apology = try! NSRegularExpression(pattern: "\\b(?:apologi[sz]e[sd]?|apologies|sorry|sry|srry|soz|my (?:mistake|bad)|oops)\\b", options: .caseInsensitive)
@@ -127,6 +129,7 @@ enum TextSafety {
             let expansions = TextSafety.slang.first { $0.0 == word }?.1 ?? []
             return !expansions.contains { original.range(of: $0, options: .caseInsensitive) != nil }
         }) { return fallback }
+        if hits(promptEcho, rewriteText) > 0 && hits(promptEcho, originalText) == 0 { return fallback }
         // The writer's own slang spelled out ("lmk if thats ok" → "let me know if that is okay") is not added content.
         func known(_ s: String) -> Set<String> {
             let fixed = apply(original: s, rewrite: s, preserve: preserve)
@@ -233,6 +236,7 @@ enum TextSafety {
     private static let asked = try! NSRegularExpression(
         pattern: "^\\W*(?:(?:is|are|was|were)\\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\\b|"
             + "(?:can|could|would|will|do|does|did|should|has|have|r)\\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\\b|"
+            + "(?:can|could|would|will|does|did|should|has)\\s+(?:the|this|that|it|these|those|there)\\b|"
             + "(?:who|what(?!\\s+(?:is|was)(?:\\s+\\p{L}+){1,4}\\s+(?:is|was)\\b(?!\\s+(?:it|there|they|he|she|we|you|u|i)\\b))|why|how|when|where|which)(?:['’]?s\\b|\\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\\b)|"
             + "(?:whos|whats|hows|wheres)\\b)",
         options: .caseInsensitive
@@ -242,6 +246,8 @@ enum TextSafety {
         options: .caseInsensitive
     )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
+    private static let ownOffer = try! NSRegularExpression(pattern: "\\b(?:to|can i|i can|could i|i could)\\s+(?:help|assist|support)\\b", options: .caseInsensitive)
+    private static let helpOffer = try! NSRegularExpression(pattern: "\\bhow (?:can|may) I (?:help|assist)\\b", options: .caseInsensitive)
     private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| might be| may be)\\s+(?:trying|looking|asking|wondering|referring|hoping|working)\\b|\\b(?:sounds|seems|looks) like you\\b|\\bwhy (?:do|did|would) you (?:want|need)\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
         pattern: "\\?|\\b(?:can|could|would|will) (?:you|u|someone|anyone)\\b|"
@@ -297,7 +303,7 @@ enum TextSafety {
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
         // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-        let asksWriter = !has(youWord, o) && has(addressesWriter, r)
+        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && !has(ownOffer, o) && !has(helpOffer, o))
         return askedSomething && (!stillAsked || asksWriter)
     }
 
@@ -337,6 +343,9 @@ enum TextSafety {
     private static let youWord = try! NSRegularExpression(pattern: "\\b(?:you|u|ur|your|youre|you['’](?:re|ll|ve|d))\\b", options: .caseInsensitive)
     private static let meWord = try! NSRegularExpression(pattern: "\\b(?:i|im|i['’]m|i['’]ll|i['’]ve|i['’]d|me|my)\\b", options: .caseInsensitive)
     private static let subjectVerb = try! NSRegularExpression(pattern: "^\\W*(?:(?:am|are|is|was|were|be|been|will|would|have|has|had|r|can|could|should|shall|may|might|must|do|does|did|not|never|just|also|still|really|\\p{L}+ly)\\s+)*(\\p{L}+)", options: .caseInsensitive)
+    private static let stateLead = try! NSRegularExpression(pattern: "^\\W*(?:(?:still|just|really|so|honestly|kinda)\\s+)*(?:not sure|unsure|(?:confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\\b(?![^.!?,;\\n]*\\?))", options: .caseInsensitive)
+    private static let stateYou = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| were| seem| feel)\\b|\\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\\b", options: .caseInsensitive)
+    private static let requestYou = try! NSRegularExpression(pattern: "\\b(?:can|could|would|will|do|did|have|are|thank)\\s+(?:you|u)\\b", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -355,6 +364,10 @@ enum TextSafety {
         }
         let o = first(original)
         let r = first(leadIntro.stringByReplacingMatches(in: rewrite, range: NSRange(location: 0, length: (rewrite as NSString).length), withTemplate: ""))
+        // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
+        let po = plain(original), pr = plain(rewrite)
+        let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
+        if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && has(stateLead, po))) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }

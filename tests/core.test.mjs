@@ -329,6 +329,40 @@ test('dropReply ignores wh-led relative clauses but keeps actual questions', () 
     'Can you check it, is it ready');
 });
 
+test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary rewrites stay', () => {
+  const safe = (o) => HH.fixGrammar(o, HH.fixTypos(o, o));
+  const run = (g, o, r) => HH.slangFor(g)(o, HH.fixTypos(o, r));
+  const off = 'is it ok if i take friday off? the sprint work is done';
+  assert.equal(run('friendly', off, "Sure, I'm free on Friday. What do you need help with?"), safe(off));
+  const bug = 'not sure if this is a bug or expected, the export skips empty rows';
+  assert.equal(run('formal', bug, "You're unsure if this is a bug or an expected behavior, right? The export is skipping empty rows."), safe(bug));
+  const policy = 'im confused about the new expense policy, does it apply to contractors';
+  assert.equal(run('fixOnly', policy, 'It confuses you about the new expense policy, does it apply to contractors?'), safe(policy));
+  assert.equal(run('shorter', policy, 'same energy, same slang, same contractions, same punctuation style. never make the text more formal, polite or corporate than the writer made it.'), safe(policy));
+  const contract = 'does the contract cover weekend support or just weekdays';
+  assert.equal(run('shorter', contract, 'The contract covers only weekdays, not weekends.'), safe(contract));
+  assert.equal(run('shorter', contract, 'Does the contract cover weekends or only weekdays?'), 'Does the contract cover weekends or only weekdays?');
+  assert.equal(run('formal', policy, "I'm confused about the new expense policy. Does it apply to contractors?"), "I'm confused about the new expense policy. Does it apply to contractors?");
+  assert.equal(run('formal', 'anyone free to pair on the flaky test after lunch', 'Are you available to pair on the flaky test after lunch?'), 'Are you available to pair on the flaky test after lunch?');
+  assert.equal(run('formal', 'do this by friday pls', 'Please complete this by Friday.'), 'Please complete this by Friday.');
+  const demo = 'what time does the demo start?';
+  assert.equal(run('formal', demo, 'How can I help with the demo?'), safe(demo));
+  assert.equal(run('formal', 'how may i help?', 'How may I assist?'), 'How may I assist?');
+  const weekend = 'does the contract cover weekend support?';
+  assert.equal(run('formal', weekend, 'How can I help with weekend support?'), safe(weekend));
+  assert.equal(run('formal', 'what can i do to support the rollout?', 'How can I help with the rollout?'), 'How can I help with the rollout?');
+  assert.equal(run('formal', 'what can i do to help with the rollout?', 'How can I help with the rollout?'), 'How can I help with the rollout?');
+  const bugQ = 'not sure if this is a bug? the export skips empty rows';
+  assert.equal(run('formal', bugQ, "You're not sure if this is a bug? The export skips empty rows."), safe(bugQ));
+  const conf = 'confused about the policy, does it apply to contractors?';
+  assert.equal(run('formal', conf, "You're confused about the policy. Does it apply to contractors?"), safe(conf));
+  const still = 'still not sure whether to approve the merge';
+  assert.equal(run('formal', still, "You're still not sure whether to approve the merge."), safe(still));
+  assert.equal(run('friendly', 'stuck on the login screen? try restarting the app', "You're stuck on the login screen? Try restarting the app."), "You're stuck on the login screen? Try restarting the app.");
+  assert.equal(run('friendly', 'ready for the demo?', "You're ready for the demo?"), "You're ready for the demo?");
+  assert.equal(run('formal', 'have the team send the deck by friday', 'Have the team send the deck by Friday.'), 'Have the team send the deck by Friday.');
+});
+
 test('dropReply: an answer that turns the question back on the writer falls back', () => {
   const original = "can someone explain why we're using redis here instead of just caching in memory";
   const fallback = HH.fixGrammar(original, HH.fixTypos(original, original));
