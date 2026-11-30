@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.37 — 2026-11-30
 
 - "should i follow up?" handed to the reader as "would you mind following up?" falls back to your text.
 
