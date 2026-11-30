@@ -262,7 +262,8 @@
       if (fixed < hits.length) {
         let left = hits.length - fixed;
         // "you" may be a new object ("met you earlier"), not a mangled "youre": never make it "you're".
-        const base = (right.match(/^([a-z]+)['’](?:re|s|ll|ve|d|m)$/i) || [])[1];
+        // Nor "was" for "wasnt": "was unable" says it another way, and "wasn't unable" would flip it.
+        const base = (right.match(/^([a-z]+)['’](?:re|s|ll|ve|d|m)$/i) || [])[1] || (spelled === right ? undefined : spelled.split(' ')[0]);
         out = out.replace(/[A-Za-z']+/g, (w) => {
           const l = w.toLowerCase();
           if (left > 0 && !had.has(l) && l !== base && l[0] === typo[0] && editDistance(l, typo) <= 2) { left--; return matchCase(right, w); }

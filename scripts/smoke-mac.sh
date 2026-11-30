@@ -90,6 +90,7 @@ styled Friendly "Can you send the report today?" "Could you send the report toda
 styled Professional "we was late, their is a bug" "we apologize for the delay." "we were late, there is a bug"
 styled Friendly "their is a problem with the login page and we was not told" "I'm sorry to hear there's an issue with the login page. Let me know if you need any help troubleshooting." "there is a problem with the login page and we were not told"
 styled "Fix only" "hey, theres a typo in the second section" "hey, theres a typo in the second section" "hey, there's a typo in the second section"
+styledLacks "Fix only" "she wasnt able to attend" "She was unable to attend." "wasn't unable"
 styled Polish "send the deck to priya and the board" "Thanks for reaching out to us today." "send the deck to priya and the board"
 fixonly "Great work on the launch everyone" "Great job on the launch, everyone!" "Great work on the launch everyone"
 fixonly "hey r u coming to the standup tmrw?" "hey, u coming to the standup tmrw?" "hey r u coming to the standup tmrw?"

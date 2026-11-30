@@ -141,6 +141,8 @@ test('restoreCode keeps backtick spans exactly; a lost span returns the original
 
 test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', () => {
   assert.equal(HH.fixTypos('theres a bug, thats all', 'theres a bug, thats all'), "there's a bug, that's all");
+  // review: a reworded negation keeps its meaning, links stay as pasted and a mid-sentence name is left alone.
+  assert.equal(HH.fixTypos('she wasnt able to attend', 'She was unable to attend.'), 'She was unable to attend.');
   assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
   assert.equal(HH.fixTypos('thats fine', 'That is fine.'), 'That is fine.');
   assert.equal(HH.fixTypos('theres a bug', 'There is a bug.'), 'There is a bug.');
