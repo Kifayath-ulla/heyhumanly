@@ -384,6 +384,7 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   assert.equal(run('formal', exp, 'Could you please clarify if this is a known issue or expected behavior? The export process appears to be skipping over empty rows.'), safe(exp));
   assert.equal(run('formal', exp, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows. Could you please clarify if this is intended functionality or if there's an issue with the data being exported?"), safe(exp));
   assert.equal(run('formal', 'confirm receipt.', 'Could you please confirm receipt?'), 'Could you please confirm receipt?');
+  assert.equal(run('formal', 'check the invoice and confirm receipt.', 'Could you please check the invoice and confirm receipt?'), 'Could you please check the invoice and confirm receipt?');
   const done = 'we confirmed the date with the vendor';
   assert.equal(run('formal', done, 'Could you please confirm the date with the vendor?'), safe(done));
   const code = 'the `confirm` flag skips the prompt';

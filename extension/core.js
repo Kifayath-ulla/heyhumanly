@@ -471,7 +471,7 @@
   const DETAILS_WORDS = /\b(?:details?|info|information|context)\b|\b(?:tell (?:me|us)|share|say|explain) (?:a (?:bit|little) )?more\b(?!\s+of\b)/i;
   // "Could you please clarify/confirm…?" asks the reader something the writer never asked.
   const CLARIFY_ASK = /\b(?:could|can|would) (?:you|u) (?:please )?(?:clarify|confirm|elaborate|advise)\b/i;
-  const CLARIFY_VERB = /(?:^|[.!?;,]\s*)\W*(?:(?:please|pls|plz|kindly) )?(?:clarify|confirm|elaborate|advise)\b/i;
+  const CLARIFY_VERB = /(?:^|[.!?;,]\s*|\b(?:and|then|also) )\W*(?:(?:please|pls|plz|kindly) )?(?:clarify|confirm|elaborate|advise)\b/i;
   const ownDetailsAsk = (text) => DETAILS_WORDS.test(text) && STILL_ASKED.test(text);
   // The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
   const PROMPT_ECHO = /\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\b/i;
