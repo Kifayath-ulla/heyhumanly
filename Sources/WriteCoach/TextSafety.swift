@@ -149,7 +149,7 @@ enum TextSafety {
         if hits(assistant, opener) > hits(assistant, original) { return fallback }
         if hits(assistant, out) > hits(assistant, original) { return fallback }
         let ownDetailsAsk = hits(detailsWords, original) > 0 && hits(stillAsked, original) > 0
-        if hits(detailsAsk, out) > 0 && !ownDetailsAsk { return fallback }
+        if (hits(detailsAsk, opener) > 0 || hits(detailsAsk, out) > 0) && !ownDetailsAsk { return fallback }
         if !friendly && hits(apology, out) > hits(apology, original) { return fallback }
         // A rewrite whose content words are all new replaced the message instead of rewriting it.
         let kept = contentWords(out.replacingOccurrences(of: "`", with: " "))

@@ -371,6 +371,8 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows."), "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows.");
   assert.equal(run('formal', 'can you send more information?', 'Could you please provide more information?'), 'Could you please provide more information?');
   assert.equal(run('formal', 'can you tell me more?', 'Could you please provide more details?'), 'Could you please provide more details?');
+  const lead = 'the export skips empty rows. we should fix it before friday';
+  assert.equal(run('formal', lead, 'Could you please provide more details? The export skips empty rows.'), safe(lead));
   const doc = 'the details are in the doc';
   assert.equal(run('formal', doc, 'Could you please provide more details?'), safe(doc));
   const det = 'can u share more details on the outage?';
