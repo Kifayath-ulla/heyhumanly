@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A typo you quote ("it says 'recieve'") stays as you typed it, so a rewrite no longer reads "'receive' instead of 'receive'".
+- A rewrite that turns your "should i follow up?" into "should you reach out?" falls back to your text. "Can I get an update?" → "Could you provide an update?" still goes through.
+- A link the model edited ("/doesnt-load" → "/doesn't-load") goes back to yours.
+- Replies such as "Thank you for letting me know…" and "I'd be happy to explain… Would you like to know more…?" fall back to your text.
+
 ## 0.1.35 — 2026-11-30
 
 - Fix only adds the missing apostrophe in "theres", "thats", "doesnt", "didnt", "isnt" and similar, without touching links, names like "Arent Fox", or a negation the rewrite moved into a word ("was unable").

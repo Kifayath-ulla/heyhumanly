@@ -148,6 +148,22 @@ test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', ()
   assert.equal(HH.fixTypos('i met\u00a0Arent Fox', 'I met\u00a0Arent Fox'), 'I met\u00a0Arent Fox');
   assert.equal(HH.fixTypos('it doesnt work, see https://x.com/doesnt-load', 'It doesnt work, see https://x.com/doesnt-load'), "It doesn't work, see https://x.com/doesnt-load");
   assert.equal(HH.fixTypos('i met Arent Fox. arent you coming', 'I met Arent Fox. Arent you coming'), "I met Arent Fox. Aren't you coming");
+  // A quoted typo is a mention of the mistake, so it stays as typed, even when the model corrected it.
+  const typo = "i think theres a typo in the email, it says 'recieve' instead of 'receive'";
+  assert.equal(HH.fixTypos(typo, typo), "i think there's a typo in the email, it says 'recieve' instead of 'receive'");
+  // Both quotes now read 'receive', so which one was the typo is lost: the writer's text comes back with the safe fixes.
+  assert.equal(HH.fixTypos(typo, 'I think there\'s a typo in the email; it says "receive" instead of "receive."'), "i think there's a typo in the email, it says 'recieve' instead of 'receive'");
+  assert.equal(HH.fixTypos("Change 'recieve' to 'receive'.", "Use 'receive' instead of 'receive'."), "Change 'recieve' to 'receive'.");
+  assert.equal(HH.fixTypos('the subject says "teh" twice', 'The subject line says "the" twice.'), 'The subject line says "teh" twice.');
+  // Only the quoted one is a mention: the same typo in the writer's own words is still fixed.
+  assert.equal(HH.fixTypos("I recieve an error saying 'recieve'.", "I recieve an error saying 'recieve'."), "I receive an error saying 'recieve'.");
+  // A link the model edited goes back to the writer's.
+  assert.equal(HH.fixTypos('it doesnt work, see https://x.com/doesnt-load', "It doesn't work, see https://x.com/doesn't-load."), "It doesn't work, see https://x.com/doesnt-load.");
+  assert.equal(HH.fixTypos('admin guide: https://x.com/admin, user guide: https://x.com/user-guide', 'User guide: https://x.com/users-guide; admin guide: https://x.com/admin.'), 'User guide: https://x.com/user-guide; admin guide: https://x.com/admin.');
+  assert.equal(HH.fixTypos('docs: https://x.com/a and https://x.com/b', 'Docs: https://x.com/a and https://x.com/a.'), 'Docs: https://x.com/a and https://x.com/b.');
+  assert.equal(HH.fixTypos('see https://en.wikipedia.org/wiki/Mercury_(planet)', 'See https://en.wikipedia.org/wiki/Mercury_%28planet%29.'), 'See https://en.wikipedia.org/wiki/Mercury_(planet).');
+  assert.equal(HH.fixTypos('(see https://en.wikipedia.org/wiki/Mercury_(planet))', '(See https://en.wikipedia.org/wiki/Mercury_%28planet%29)'), '(See https://en.wikipedia.org/wiki/Mercury_(planet))');
+  assert.equal(HH.fixTypos('i recieve it daily', 'i recieve it daily'), 'i receive it daily');
   assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
   assert.equal(HH.fixTypos('thats fine', 'That is fine.'), 'That is fine.');
   assert.equal(HH.fixTypos('theres a bug', 'There is a bug.'), 'There is a bug.');
@@ -338,6 +354,21 @@ test('dropReply ignores wh-led relative clauses but keeps actual questions', () 
     'Could someone explain why we use Redis?');
   assert.equal(HH.slangFor('formal')('can u check it, is it ready', 'Can you check it, is it ready'),
     'Can you check it, is it ready');
+});
+
+test('speaker swap: "should i follow up?" asked of the reader falls back; the writer\'s own question stays', () => {
+  const o = "we haven't heard back from the recruiter, should i follow up?";
+  assert.equal(HH.slangFor('friendly')(o, 'should you reach out to the recruiter?'), o);
+  assert.equal(HH.slangFor('formal')(o, 'Should you reach out to the recruiter to inquire about the status of your application?'), o);
+  assert.equal(HH.slangFor('formal')(o, 'Should I follow up with the recruiter, who has not responded?'), 'Should I follow up with the recruiter, who has not responded?');
+  assert.equal(HH.slangFor('polish')('do i need to bring anything?', 'Do you need to bring anything?'), 'do i need to bring anything?');
+  assert.equal(HH.slangFor('polish')('can i help you with that?', 'Can I help you with that?'), 'Can I help you with that?');
+  // Mac v0.1.35 (qwen2.5:3b): a reply with an invented question, and an offer to explain, fall back.
+  const fine = 'its fine, no worries! we can try again next week';
+  assert.equal(HH.slangFor('formal')(fine, 'Thank you for letting me know. Is there a specific time next week that would be convenient for us to try again?'), fine);
+  const rq = "can someone explain why we're using redis here instead of just caching in memory?";
+  assert.equal(HH.slangFor('friendly')(rq, "i'd be happy to explain why we're using redis here instead of just caching in memory. would you like to know more about the specific benefits or features of redis that make it a better choice for our use case?"), rq);
+  assert.equal(HH.slangFor('formal')('Can I get an update on the shipment?', 'Could you provide an update on the shipment?'), 'Could you provide an update on the shipment?');
 });
 
 test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary rewrites stay', () => {

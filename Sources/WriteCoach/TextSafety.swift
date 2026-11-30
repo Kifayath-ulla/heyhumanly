@@ -105,7 +105,7 @@ enum TextSafety {
     /// "Could you please clarify/confirm…?" asks the reader something the writer never asked.
     private static let clarifyAsk = try! NSRegularExpression(pattern: "\\b(?:could|can|would) (?:you|u) (?:please )?(?:clarify|confirm|elaborate|advise)\\b", options: .caseInsensitive)
     private static let clarifyVerb = try! NSRegularExpression(pattern: "(?:^|[.!?;,]\\s*|\\b(?:and|then|also) )\\W*(?:(?:please|pls|plz|kindly) )?(?:clarify|confirm|elaborate|advise)\\b", options: .caseInsensitive)
-    private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b", options: .caseInsensitive)
+    private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to (?:help|explain|walk (?:you|u) through|go over|clarify|answer)\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b|\\bthank(?:s| you) for letting (?:me|us) know\\b|\\bwould (?:you|u) like (?:to know more|me to (?:explain|elaborate|go over))\\b", options: .caseInsensitive)
     /// The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
     private static let promptEcho = try! NSRegularExpression(pattern: "\\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\\b", options: .caseInsensitive)
     private static let lowercaseBc = try! NSRegularExpression(pattern: "\\bbc\\b")
@@ -363,6 +363,10 @@ enum TextSafety {
     private static let stateLead = try! NSRegularExpression(pattern: "^\\W*(?:(?:still|just|really|so|honestly|kinda)\\s+)*(?:not sure|unsure|(?:confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\\b(?![^.!?,;\\n]*\\?))", options: .caseInsensitive)
     private static let stateYou = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| were| seem| feel)\\b|\\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\\b", options: .caseInsensitive)
     private static let requestYou = try! NSRegularExpression(pattern: "\\b(?:can|could|would|will|do|did|have|are|thank)\\s+(?:you|u)\\b", options: .caseInsensitive)
+    /// The writer asking about their own next step ("should i follow up?") is now asked of the reader ("Should you reach out…?").
+    /// "Can I get an update?" → "Could you provide an update?" is the same request, so only advice and next-step questions count.
+    private static let asksSelf = try! NSRegularExpression(pattern: "\\b(?:should|shall|must|am)\\s+i\\b|\\bdo\\s+i\\s+(?:need|have)\\s+to\\b", options: .caseInsensitive)
+    private static let asksReader = try! NSRegularExpression(pattern: "\\b(?:should|shall|must|are)\\s+(?:you|u)\\b|\\bdo\\s+(?:you|u)\\s+(?:need|have)\\s+to\\b", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -385,6 +389,7 @@ enum TextSafety {
         let po = plain(original), pr = plain(rewrite)
         let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
         if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && has(stateLead, po))) { return true }
+        if has(asksSelf, po) && !has(youWord, po) && has(asksReader, pr) && !has(meWord, pr) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
@@ -548,10 +553,69 @@ enum TextSafety {
         return out as String
     }
 
+    /// A typo in quotes is a mention ("it says 'recieve'"), not a mistake: it stays as typed.
+    /// Mirrored in extension/core.js (keepMentions).
+    private static let mentionRegex = try! NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])(['\"‘“])(\\p{L}+)([.,!?]?['\"’”])(?![\\p{L}\\p{N}])")
+    private static func mentions(_ text: String) -> [(word: String, range: NSRange)] {
+        let ns = text as NSString
+        return mentionRegex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { (ns.substring(with: $0.range(at: 2)), $0.range(at: 2)) }
+    }
+    static func keepMentions(original: String, rewrite: String) -> String {
+        let said = mentions(original).map(\.word)
+        let saidSet = Set(said.map { $0.lowercased() })
+        let typed = said.filter { commonTypos[$0.lowercased()] != nil }
+        guard !typed.isEmpty else { return rewrite }
+        let got = mentions(rewrite)
+        let kept = Set(got.map { $0.word.lowercased() })
+        // "Change 'recieve' to 'receive'" → "Use 'receive' instead of 'receive'": which quote was the typo is lost.
+        if typed.contains(where: { saidSet.contains(commonTypos[$0.lowercased()]!) && !kept.contains($0.lowercased()) }) { return original }
+        var pool = typed.filter { !saidSet.contains(commonTypos[$0.lowercased()]!) }
+        var swaps: [(NSRange, String)] = []
+        for g in got {
+            guard let k = pool.firstIndex(where: { commonTypos[$0.lowercased()] == g.word.lowercased() }) else { continue }
+            swaps.append((g.range, pool.remove(at: k)))
+        }
+        var out = rewrite as NSString
+        for (range, word) in swaps.reversed() { out = out.replacingCharacters(in: range, with: word) as NSString }
+        return out as String
+    }
+    private static func quotedRanges(_ text: String) -> [NSRange] {
+        let ns = text as NSString
+        return mentionRegex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map(\.range)
+    }
+    private static func isQuoted(_ location: Int, in ranges: [NSRange]) -> Bool { ranges.contains { NSLocationInRange(location, $0) } }
+
+    /// A link the model edited ("/doesnt-load" → "/doesn't-load") goes back to the writer's. Mirrored in extension/core.js (keepLinks).
+    /// A closing ")" stays only when balanced, as in /wiki/Mercury_(planet).
+    private static let linkRegex = try! NSRegularExpression(pattern: "\\b(?:https?://|www\\.)(?:[^\\s<>\"`()]|\\([^\\s<>\"`()]*\\))*(?:[^\\s<>\"'`.,!?;:()\\]]|\\([^\\s<>\"`()]*\\))", options: .caseInsensitive)
+    static func keepLinks(original: String, rewrite: String) -> String {
+        let on = original as NSString, rn = rewrite as NSString
+        var left = linkRegex.matches(in: original, range: NSRange(location: 0, length: on.length)).map { on.substring(with: $0.range) }
+        let got = linkRegex.matches(in: rewrite, range: NSRange(location: 0, length: rn.length))
+        guard !left.isEmpty, got.count == left.count else { return rewrite }
+        // Links kept exactly stay, wherever the rewrite moved them; each edited one goes back to the closest unused original.
+        var edited: [NSRange] = []
+        for m in got {
+            if let k = left.firstIndex(of: rn.substring(with: m.range)) { left.remove(at: k) } else { edited.append(m.range) }
+        }
+        var swaps: [(NSRange, String)] = []
+        for range in edited {
+            let l = rn.substring(with: range)
+            guard let k = left.indices.min(by: { distance(left[$0], l) < distance(left[$1], l) }) else { break }
+            swaps.append((range, left.remove(at: k)))
+        }
+        var out = rn
+        for (range, link) in swaps.reversed() { out = out.replacingCharacters(in: range, with: link) as NSString }
+        return out as String
+    }
+
     /// Where the original had a known typo, the rewrite must use the intended word (not "tbh" for "teh"),
     /// and typos the model left in are corrected.
     static func fixTypos(original: String, rewrite: String, preserve: Set<String> = []) -> String {
-        let lowerOriginal = original.lowercased()
+        let rewrite = keepMentions(original: original, rewrite: keepLinks(original: original, rewrite: rewrite))
+        var unquoted = original as NSString
+        for r in quotedRanges(original).reversed() { unquoted = unquoted.replacingCharacters(in: r, with: " ") as NSString }
+        let lowerOriginal = (unquoted as String).lowercased()
         let typos = commonTypos.filter { !preserve.contains($0.key) && lowerOriginal.contains($0.key) }
         guard !typos.isEmpty else { return rewrite }
         let set = ChangeSet(original: original, rewrite: rewrite)
@@ -578,8 +642,8 @@ enum TextSafety {
         for (typo, right) in typos where out.lowercased().contains(typo) {
             // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence (not at a line start) is a name ("Arent Fox").
             let re = try! NSRegularExpression(pattern: "(?<![\\w/.\\-])\(typo)(?![\\w/\\-])", options: [.caseInsensitive])
-            let ns = out as NSString
-            for m in re.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let ns = out as NSString, inQuotes = quotedRanges(out)
+            for m in re.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() where !isQuoted(m.range.location, in: inQuotes) {
                 let word = ns.substring(with: m.range), before = ns.substring(to: m.range.location)
                 if word.range(of: "^[A-Z][a-z]", options: .regularExpression) != nil,
                    before.range(of: "[^.!?\\s][ \\t\\u00A0]*\\z", options: .regularExpression) != nil { continue }
