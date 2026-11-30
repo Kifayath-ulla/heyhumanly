@@ -465,7 +465,7 @@
   // so it only gets the assistant and content checks. Same as TextSafety.swift (dropInvented).
   const CAUSAL = /\b(?:due to|because|cuz|coz|bcuz|b\/c|therefore|as a result|caused by|so that|hence|thus)\b/gi;
   const ADDED_CHAT_SLANG = 'idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg'.split(' ');
-  const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b|\bwhat (?:else )?(?:do|can) (?:you|u) need help with\b/gi;
+  const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b|\bwhat (?:else )?(?:do|can) (?:you|u) need help with\b|\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give)(?: me| us)? (?:more|some|additional|further) (?:details|detail|info|information|context)\b/gi;
   // The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
   const PROMPT_ECHO = /\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\b/i;
   const INTRO = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b/gi;
@@ -579,6 +579,8 @@
   const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:can|could|would|will|does|did|should|has)\s+(?:the|this|that|it|these|those|there)\b|(?:who|what(?!\s+(?:is|was)(?:\s+\p{L}+){1,4}\s+(?:is|was)\b(?!\s+(?:it|there|they|he|she|we|you|u|i)\b))|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/iu;
   const WH_LEAD = /^\W*(?:who|what|why|how|when|where|which|whos|whats|hows|wheres)\b/i;
   const OWN_OFFER = /\b(?:to|can i|i can|could i|i could)\s+(?:help|assist|support)\b/i;
+  // "Why not take Friday off?" suggests an answer to "is it ok if i take friday off?".
+  const SUGGESTS = /(?:^|[.!?]\s+)\W*why not\b/i;
   const HELP_OFFER = /\bhow (?:can|may) I (?:help|assist)\b/i;
   const LMK = /\b(?:lmk|let me know)\b/i;
   const ADDRESSES_WRITER = /\byou(?:['’]re| are| might be| may be)\s+(?:trying|looking|asking|wondering|referring|hoping|working)\b|\b(?:sounds|seems|looks) like you\b|\bwhy (?:do|did|would) you (?:want|need)\b/i;
@@ -603,7 +605,7 @@
       rewriteSegments.some((s) => ASKED.test(s.trim()) && !WH_LEAD.test(s.trim())) ||
       rewriteSentences.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
     // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (HELP_OFFER.test(plainRewrite) && !OWN_OFFER.test(o) && !HELP_OFFER.test(o));
+    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (SUGGESTS.test(plainRewrite) && !SUGGESTS.test(o)) || (HELP_OFFER.test(plainRewrite) && !OWN_OFFER.test(o) && !HELP_OFFER.test(o));
     return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && (!stillAsked || asksWriter);
   };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").

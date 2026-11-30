@@ -363,6 +363,18 @@ test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary r
   assert.equal(run('formal', 'have the team send the deck by friday', 'Have the team send the deck by Friday.'), 'Have the team send the deck by Friday.');
 });
 
+test('mac v0.1.32: a request for more details and a "why not…?" suggestion fall back', () => {
+  const safe = (o) => HH.fixGrammar(o, HH.fixTypos(o, o));
+  const run = (g, o, r) => HH.slangFor(g)(o, HH.fixTypos(o, r));
+  const bug = 'not sure if this is a bug or expected, the export skips empty rows';
+  assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows. Could you please provide more details on the context and the expected behavior?"), safe(bug));
+  assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows."), "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows.");
+  const off = 'is it ok if i take friday off? the sprint work is done';
+  assert.equal(run('friendly', off, "why not give friday a break? the sprint work is all wrapped up, so it's perfect for a little relaxation."), safe(off));
+  assert.equal(run('friendly', 'why not ship it friday?', 'Why not ship it on Friday?'), 'Why not ship it on Friday?');
+  assert.equal(run('formal', 'can u share more details on the outage?', 'Could you please share more details on the outage?'), 'Could you please share more details on the outage?');
+});
+
 test('dropReply: an answer that turns the question back on the writer falls back', () => {
   const original = "can someone explain why we're using redis here instead of just caching in memory";
   const fallback = HH.fixGrammar(original, HH.fixTypos(original, original));

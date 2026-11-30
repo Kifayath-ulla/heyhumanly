@@ -98,7 +98,7 @@ enum TextSafety {
     /// sentences, so it only gets the assistant and content checks. Mirrored in extension/core.js (dropInvented).
     private static let causal = try! NSRegularExpression(pattern: "\\b(?:due to|because|cuz|coz|bcuz|b/c|therefore|as a result|caused by|so that|hence|thus)\\b", options: .caseInsensitive)
     private static let addedChatSlang: Set<String> = Set("idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg".split(separator: " ").map(String.init))
-    private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b", options: .caseInsensitive)
+    private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b|\\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give)(?: me| us)? (?:more|some|additional|further) (?:details|detail|info|information|context)\\b", options: .caseInsensitive)
     /// The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
     private static let promptEcho = try! NSRegularExpression(pattern: "\\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\\b", options: .caseInsensitive)
     private static let lowercaseBc = try! NSRegularExpression(pattern: "\\bbc\\b")
@@ -247,6 +247,8 @@ enum TextSafety {
     )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
     private static let ownOffer = try! NSRegularExpression(pattern: "\\b(?:to|can i|i can|could i|i could)\\s+(?:help|assist|support)\\b", options: .caseInsensitive)
+    /// "Why not take Friday off?" suggests an answer to "is it ok if i take friday off?".
+    private static let suggests = try! NSRegularExpression(pattern: "(?:^|[.!?]\\s+)\\W*why not\\b", options: .caseInsensitive)
     private static let helpOffer = try! NSRegularExpression(pattern: "\\bhow (?:can|may) I (?:help|assist)\\b", options: .caseInsensitive)
     private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| might be| may be)\\s+(?:trying|looking|asking|wondering|referring|hoping|working)\\b|\\b(?:sounds|seems|looks) like you\\b|\\bwhy (?:do|did|would) you (?:want|need)\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
@@ -303,7 +305,7 @@ enum TextSafety {
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
         // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && !has(ownOffer, o) && !has(helpOffer, o))
+        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(suggests, r) && !has(suggests, o)) || (has(helpOffer, r) && !has(ownOffer, o) && !has(helpOffer, o))
         return askedSomething && (!stillAsked || asksWriter)
     }
 
