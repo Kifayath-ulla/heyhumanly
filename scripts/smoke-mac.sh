@@ -65,6 +65,7 @@ styled "Fix only" "it doesnt work, see https://x.com/doesnt-load" "it doesn't wo
 styledLacks Professional "its fine, no worries! we can try again next week" "Thank you for letting me know. Is there a specific time next week that would be convenient for us to try again?" "letting me know"
 styledLacks Friendly "can someone explain why we're using redis here instead of just caching in memory?" "i'd be happy to explain why we're using redis here instead of just caching in memory. would you like to know more about the specific benefits or features of redis that make it a better choice for our use case?" "happy to explain"
 styledLacks Polish "admin guide: https://x.com/admin, user guide: https://x.com/user-guide" "User guide: https://x.com/users-guide; admin guide: https://x.com/admin." "users-guide"
+styled "Fix only" "docs: https://x.com/a and https://x.com/b" "docs: https://x.com/a and https://x.com/a" "docs: https://x.com/a and https://x.com/b"
 styled Polish "see https://en.wikipedia.org/wiki/Mercury_(planet)" "See https://en.wikipedia.org/wiki/Mercury_%28planet%29." "See https://en.wikipedia.org/wiki/Mercury_(planet)."
 styled Professional "Can I get an update on the shipment?" "Could you provide an update on the shipment?" "Could you provide an update on the shipment?"
 styledLacks Friendly "we havent heard back from the recruiter, should i follow up?" "should you reach out to the recruiter?" "should you"

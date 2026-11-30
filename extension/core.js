@@ -276,12 +276,13 @@
     const left = original.match(LINK) || [], got = rewrite.match(LINK) || [];
     if (!left.length || got.length !== left.length) return rewrite;
     // Links kept exactly stay, wherever the rewrite moved them; each edited one goes back to the closest unused original.
-    const edited = got.filter((l) => { const k = left.indexOf(l); if (k < 0) return true; left.splice(k, 1); return false; });
-    const back = new Map(edited.map((l) => {
-      const k = left.reduce((best, o, i) => (editDistance(o, l) < editDistance(left[best], l) ? i : best), 0);
-      return [l, left.splice(k, 1)[0]];
-    }));
-    return rewrite.replace(LINK, (l) => back.get(l) || l);
+    const edited = got.map((l, i) => i).filter((i) => { const k = left.indexOf(got[i]); if (k < 0) return true; left.splice(k, 1); return false; });
+    for (const i of edited) {
+      const k = left.reduce((best, o, j) => (editDistance(o, got[i]) < editDistance(left[best], got[i]) ? j : best), 0);
+      got[i] = left.splice(k, 1)[0];
+    }
+    let n = 0;
+    return rewrite.replace(LINK, () => got[n++]);
   }
   function fixTypos(original, rewrite) {
     let out = keepMentions(original, keepLinks(original, rewrite));
