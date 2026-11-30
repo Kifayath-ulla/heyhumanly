@@ -564,7 +564,7 @@
     const verb = (s, lead) => ((s.replace(lead, '').match(SUBJECT_VERB) || [])[1] || '').toLowerCase().slice(0, 4);
     // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
     const po = original.replace(CODE, ' '), pr = rewrite.replace(CODE, ' ');
-    if (!YOU.test(po) && STATE_YOU.test(pr.replace(REQUEST_YOU, ' ')) && !ME.test(pr) && (ME.test(po) || YOU_LEAD.test(r))) return true;
+    if (!YOU.test(po) && STATE_YOU.test(pr.replace(REQUEST_YOU, ' ')) && !ME.test(pr) && (ME.test(po) || (YOU_LEAD.test(r) && !po.includes('?')))) return true;
     if (I_LEAD.test(o) && YOU_LEAD.test(r) && !YOU.test(o) && verb(o, I_LEAD) !== '' && verb(o, I_LEAD) === verb(r, YOU_LEAD)) return true;
     // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
     const asked = new Set(tokens(o).map((w) => w.slice(0, 4)));

@@ -364,7 +364,7 @@ enum TextSafety {
         // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
         let po = plain(original), pr = plain(rewrite)
         let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
-        if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || has(youLead, r)) { return true }
+        if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && !po.contains("?"))) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
