@@ -250,30 +250,43 @@
   const NEG_PREFIXES = ['un', 'in', 'im', 'dis', 'non'];
   // A typo in quotes is a mention ("it says 'recieve'"), not a mistake: it stays as typed (same as TextSafety.swift).
   const MENTION = /(?<![\p{L}\p{N}])(['"‘“])(\p{L}+)([.,!?]?['"’”])(?![\p{L}\p{N}])/gu;
+  const quotes = (text) => [...text.matchAll(MENTION)].map((m) => [m.index, m.index + m[0].length]);
+  const quoted = (spans, i) => spans.some(([a, b]) => i >= a && i < b);
   function keepMentions(original, rewrite) {
-    const oq = [...original.matchAll(MENTION)], rq = [...rewrite.matchAll(MENTION)];
-    if (!oq.some((m) => TYPOS[m[2].toLowerCase()]) || oq.length !== rq.length) return rewrite;
+    const oq = [...original.matchAll(MENTION)].map((m) => m[2]), said = new Set(oq.map((w) => w.toLowerCase()));
+    const typed = oq.filter((w) => TYPOS[w.toLowerCase()]);
+    if (!typed.length) return rewrite;
+    const rq = [...rewrite.matchAll(MENTION)], kept = new Set(rq.map((m) => m[2].toLowerCase()));
+    // "Change 'recieve' to 'receive'" → "Use 'receive' instead of 'receive'": which quote was the typo is lost.
+    if (typed.some((w) => said.has(TYPOS[w.toLowerCase()]) && !kept.has(w.toLowerCase()))) return original;
+    const pool = typed.filter((w) => !said.has(TYPOS[w.toLowerCase()]));
     let out = '', at = 0;
-    rq.forEach((m, k) => {
-      const typed = oq[k][2], fixed = TYPOS[typed.toLowerCase()];
-      if (!fixed || m[2].toLowerCase() !== fixed) return;
+    for (const m of rq) {
+      const k = pool.findIndex((w) => TYPOS[w.toLowerCase()] === m[2].toLowerCase());
+      if (k < 0) continue;
       const start = m.index + m[1].length;
-      out += rewrite.slice(at, start) + typed; at = start + m[2].length;
-    });
+      out += rewrite.slice(at, start) + pool.splice(k, 1)[0]; at = start + m[2].length;
+    }
     return out + rewrite.slice(at);
   }
+  // A link the model edited ("/doesnt-load" → "/doesn't-load") goes back to the writer's (same as TextSafety.swift).
+  const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"`]*[^\s<>"'`.,!?;:)\]]/gi;
+  function keepLinks(original, rewrite) {
+    const ol = original.match(LINK) || [], have = new Set(ol);
+    let k = 0;
+    return ol.length && (rewrite.match(LINK) || []).length === ol.length ? rewrite.replace(LINK, (l) => (have.has(l) ? (k++, l) : ol[k++])) : rewrite;
+  }
   function fixTypos(original, rewrite) {
-    let out = keepMentions(original, rewrite);
-    const had = new Set(words(original));
-    const mentioned = new Set([...original.matchAll(MENTION)].map((m) => m[2].toLowerCase()));
+    let out = keepMentions(original, keepLinks(original, rewrite));
+    const had = new Set(words(original)), inOriginal = quotes(original);
     // The rewrite moved a negation into a word ("able" → "unable").
     const negated = words(rewrite).some((w) => !had.has(w) && NEG_PREFIXES.some((p) => w.startsWith(p) && had.has(w.slice(p.length))));
     for (const [typo, right] of Object.entries(TYPOS)) {
-      if (mentioned.has(typo)) continue;
       // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence (not at a line start) is a name ("Arent Fox").
-      const re = new RegExp('(?<![\\w/.\\-])' + typo + '(?![\\w/\\-])', 'gi'), hits = original.match(re);
-      if (!hits) continue;
-      if (re.test(out)) { out = out.replace(re, (m, i, s) => (/^[A-Z][a-z]/.test(m) && /[^.!?\s][ \t\u00a0]*$/.test(s.slice(0, i)) ? m : matchCase(right, m))); continue; }
+      const re = new RegExp('(?<![\\w/.\\-])' + typo + '(?![\\w/\\-])', 'gi');
+      const hits = [...original.matchAll(re)].filter((m) => !quoted(inOriginal, m.index)), inOut = quotes(out);
+      if (!hits.length) continue;
+      if ([...out.matchAll(re)].some((m) => !quoted(inOut, m.index))) { out = out.replace(re, (m, i, s) => (quoted(inOut, i) || (/^[A-Z][a-z]/.test(m) && /[^.!?\s][ \t\u00a0]*$/.test(s.slice(0, i))) ? m : matchCase(right, m))); continue; }
       // The model swapped the typo for a different near word ("teh" → "tbh"): use the intended one.
       // Only a new word with the same first letter, once per typo, so unrelated new words are left alone.
       // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a near word to swap.
@@ -284,9 +297,9 @@
         // "you" may be a new object ("met you earlier"), not a mangled "youre": never make it "you're".
         // Nor "was" for "wasnt" when the rewrite says "was unable": "wasn't unable" would flip it. "does run" for "doesnt run" is still fixed.
         const base = (right.match(/^([a-z]+)['’](?:re|s|ll|ve|d|m)$/i) || [])[1] || (negated && spelled !== right ? spelled.split(' ')[0] : undefined);
-        out = out.replace(/[A-Za-z']+/g, (w) => {
+        out = out.replace(/[A-Za-z']+/g, (w, i) => {
           const l = w.toLowerCase();
-          if (left > 0 && !had.has(l) && l !== base && l[0] === typo[0] && editDistance(l, typo) <= 2) { left--; return matchCase(right, w); }
+          if (left > 0 && !quoted(inOut, i) && !had.has(l) && l !== base && l[0] === typo[0] && editDistance(l, typo) <= 2) { left--; return matchCase(right, w); }
           return w;
         });
       }
@@ -487,7 +500,7 @@
   // so it only gets the assistant and content checks. Same as TextSafety.swift (dropInvented).
   const CAUSAL = /\b(?:due to|because|cuz|coz|bcuz|b\/c|therefore|as a result|caused by|so that|hence|thus)\b/gi;
   const ADDED_CHAT_SLANG = 'idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg'.split(' ');
-  const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b|\bwhat (?:else )?(?:do|can) (?:you|u) need help with\b/gi;
+  const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to (?:help|explain|walk (?:you|u) through|go over|clarify|answer)\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b|\bwhat (?:else )?(?:do|can) (?:you|u) need help with\b|\bthank(?:s| you) for letting (?:me|us) know\b|\bwould (?:you|u) like (?:to know more|me to (?:explain|elaborate|go over))\b/gi;
   // "Could you please provide more details…?" asks the writer, unless the writer already asked for details.
   const DETAILS_ASK = /\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give|send)(?: me| us)? (?:more|some|additional|further) (?:details?|info|information|context)\b/i;
   const DETAILS_WORDS = /\b(?:details?|info|information|context)\b|\b(?:tell (?:me|us)|share|say|explain) (?:a (?:bit|little) )?more\b(?!\s+of\b)/i;
@@ -596,7 +609,8 @@
   const STATE_YOU = /\byou(?:['’]re| are| were| seem| feel)\b|\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\b/i;
   const REQUEST_YOU = /\b(?:can|could|would|will|do|did|have|are|thank)\s+(?:you|u)\b/gi;
   // The writer asking about their own next step ("should i follow up?") is now asked of the reader ("Should you reach out…?").
-  const ASKS_SELF = /\b(?:should|shall|can|could|may|might|must|do|did|am|will|would)\s+i\b/i, ASKS_READER = /\b(?:should|shall|can|could|may|might|must|do|did|are|will|would)\s+(?:you|u)\b/i;
+  // "Can I get an update?" → "Could you provide an update?" is the same request, so only advice and next-step questions count.
+  const ASKS_SELF = /\b(?:should|shall|must|am)\s+i\b|\bdo\s+i\s+(?:need|have)\s+to\b/i, ASKS_READER = /\b(?:should|shall|must|are)\s+(?:you|u)\b|\bdo\s+(?:you|u)\s+(?:need|have)\s+to\b/i;
   function swapsSpeaker(original, rewrite) {
     const o = firstSentence(original), r = firstSentence(rewrite.replace(LEAD_INTRO, ''));
     const verb = (s, lead) => ((s.replace(lead, '').match(SUBJECT_VERB) || [])[1] || '').toLowerCase().slice(0, 4);
