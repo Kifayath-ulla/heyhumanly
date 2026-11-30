@@ -368,6 +368,10 @@ test('speaker swap: "should i follow up?" asked of the reader falls back; the wr
   assert.equal(HH.slangFor('formal')('should i send it to you tomorrow?', 'Could you confirm if I should send it tomorrow?'), 'Could you confirm if I should send it tomorrow?');
   // An advice request still leaves the step to the writer; an inverted statement is not a question.
   assert.equal(HH.slangFor('formal')('Should I follow up with the recruiter?', 'Would you recommend that I follow up with the recruiter?'), 'Would you recommend that I follow up with the recruiter?');
+  for (const [q, r] of [['Should I recommend Alex for the role?', 'Could you recommend Alex for the role?'],
+    ['Should I follow up with the recruiter?', "Could you follow up with the recruiter if I don't hear back?"],
+    ['Quick question—should I follow up with the recruiter?', 'Could you follow up with the recruiter?'],
+    ['How should I follow up with the recruiter?', 'Could you follow up with the recruiter?']]) assert.equal(HH.slangFor('formal')(q, r), q);
   const shift = 'Not only am I available, but I can also cover the morning shift. Please send the schedule.';
   assert.equal(HH.slangFor('formal')(shift, "I'm available and can also cover the morning shift. Could you please send the schedule?"), "I'm available and can also cover the morning shift. Could you please send the schedule?");
   assert.equal(HH.slangFor('polish')('do i need to bring anything?', 'Do you need to bring anything?'), 'do i need to bring anything?');
