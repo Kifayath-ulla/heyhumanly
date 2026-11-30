@@ -9,6 +9,7 @@ enum TextSafety {
         "becuase": "because", "becasue": "because", "recieve": "receive", "recieved": "received", "seperate": "separate",
         "definately": "definitely", "occured": "occurred", "untill": "until", "wich": "which", "thier": "their", "freind": "friend",
         "beleive": "believe", "tommorow": "tomorrow", "tomorow": "tomorrow", "alot": "a lot", "youre": "you're", "dont": "don't",
+        "theres": "there's", "thats": "that's", "doesnt": "doesn't", "didnt": "didn't", "isnt": "isn't", "wasnt": "wasn't", "arent": "aren't", "werent": "weren't", "hasnt": "hasn't", "havent": "haven't", "couldnt": "couldn't", "shouldnt": "shouldn't", "wouldnt": "wouldn't",
     ]
 
     /// All clean-ups for a coaching rewrite (Quick Fix, Teach Me, inline).
@@ -554,24 +555,35 @@ enum TextSafety {
         let typos = commonTypos.filter { !preserve.contains($0.key) && lowerOriginal.contains($0.key) }
         guard !typos.isEmpty else { return rewrite }
         let set = ChangeSet(original: original, rewrite: rewrite)
+        // The rewrite moved a negation into a word ("able" → "unable").
+        let split: (String) -> Set<String> = { Set($0.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "'") }).map(String.init)) }
+        let had = split(original)
+        let negated = split(rewrite).contains { w in !had.contains(w) && ["un", "in", "im", "dis", "non"].contains { w.hasPrefix($0) && had.contains(String(w.dropFirst($0.count))) } }
         var overrides: [UUID: String] = [:]
         for c in set.changes {
             let from = c.from.trimmingCharacters(in: .punctuationCharacters)
             guard let right = typos[from.lowercased()], !from.contains(" ") else { continue }
             let to = c.to.trimmingCharacters(in: .punctuationCharacters)
-            // "do not" for "dont" is the intended word spelled out, not a wrong word ("I don't not think").
-            let spelled = right.replacingOccurrences(of: "n't", with: " not").replacingOccurrences(of: "'re", with: " are")
-            if to.lowercased() != right && !(spelled != right && count(spelled, in: to) > 0) {
+            // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a wrong word.
+            let spelled = right.replacingOccurrences(of: "n't", with: " not").replacingOccurrences(of: "'re", with: " are").replacingOccurrences(of: "'s", with: " is")
+            // "That still poses" for "Thats still" is reworded, not a lost "'s". A bare "was" for "wasnt" is kept only
+            // when the rewrite says "was unable"; "wasn't unable" would flip it, but "does run" for "doesnt run" is still fixed.
+            let stem = spelled == right || (right.hasSuffix("n't") && !negated) ? nil : spelled.components(separatedBy: " ").first
+            if to.lowercased() != right && !(spelled != right && count(spelled, in: to) > 0) && !(stem.map { count($0, in: to) > 0 } ?? false) {
                 let lead = String(c.to.prefix { $0.isPunctuation }), trail = String(c.to.reversed().prefix { $0.isPunctuation }.reversed())
                 overrides[c.id] = lead + matchCase(right, like: from) + (c.to == lead ? "" : trail)
             }
         }
         var out = overrides.isEmpty ? rewrite : set.text(accepted: Set(set.changes.map(\.id)), overrides: overrides)
         for (typo, right) in typos where out.lowercased().contains(typo) {
-            let re = try! NSRegularExpression(pattern: "\\b\(typo)\\b", options: [.caseInsensitive])
+            // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence (not at a line start) is a name ("Arent Fox").
+            let re = try! NSRegularExpression(pattern: "(?<![\\w/.\\-])\(typo)(?![\\w/\\-])", options: [.caseInsensitive])
             let ns = out as NSString
             for m in re.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
-                out = (out as NSString).replacingCharacters(in: m.range, with: matchCase(right, like: ns.substring(with: m.range)))
+                let word = ns.substring(with: m.range), before = ns.substring(to: m.range.location)
+                if word.range(of: "^[A-Z][a-z]", options: .regularExpression) != nil,
+                   before.range(of: "[^.!?\\s][ \\t\\u00A0]*\\z", options: .regularExpression) != nil { continue }
+                out = (out as NSString).replacingCharacters(in: m.range, with: matchCase(right, like: word))
             }
         }
         return out

@@ -140,6 +140,17 @@ test('restoreCode keeps backtick spans exactly; a lost span returns the original
 });
 
 test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', () => {
+  assert.equal(HH.fixTypos('theres a bug, thats all', 'theres a bug, thats all'), "there's a bug, that's all");
+  // review: a reworded negation keeps its meaning, links stay as pasted and a mid-sentence name is left alone.
+  assert.equal(HH.fixTypos('she wasnt able to attend', 'She was unable to attend.'), 'She was unable to attend.');
+  assert.equal(HH.fixTypos('the backup doesnt run', 'The backup does run.'), "The backup doesn't run.");
+  assert.equal(HH.fixTypos('Release notes\nDoesnt load', 'Release notes\nDoesnt load'), "Release notes\nDoesn't load");
+  assert.equal(HH.fixTypos('i met\u00a0Arent Fox', 'I met\u00a0Arent Fox'), 'I met\u00a0Arent Fox');
+  assert.equal(HH.fixTypos('it doesnt work, see https://x.com/doesnt-load', 'It doesnt work, see https://x.com/doesnt-load'), "It doesn't work, see https://x.com/doesnt-load");
+  assert.equal(HH.fixTypos('i met Arent Fox. arent you coming', 'I met Arent Fox. Arent you coming'), "I met Arent Fox. Aren't you coming");
+  assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
+  assert.equal(HH.fixTypos('thats fine', 'That is fine.'), 'That is fine.');
+  assert.equal(HH.fixTypos('theres a bug', 'There is a bug.'), 'There is a bug.');
   assert.equal(HH.fixTypos('send teh file', 'send tbh file'), 'send the file');
   assert.equal(HH.fixTypos('send teh file', 'send teh file'), 'send the file');
   assert.equal(HH.fixTypos('Teh end', 'The end'), 'The end');
@@ -694,7 +705,7 @@ test('review: "??" tidied to "?" after a "Sure," filler still counts as the same
 test('a "Sure," before a scrap of the message stays a reply, so the writer\'s words are not lost', () => {
   const o = 'sry, cant make it tmrw cuz im sick, lmk if thats ok';
   assert.equal(HH.dropFiller(o, 'Sure, lmk if thats ok.'), 'Sure, lmk if thats ok.');
-  assert.equal(HH.slangFor('polish')(o, 'Sure, lmk if thats ok.'), o);
+  assert.equal(HH.slangFor('polish')(o, 'Sure, lmk if thats ok.'), "sry, cant make it tmrw cuz im sick, lmk if that's ok");
 });
 
 test('Friendly keeps an added friendly line but drops a question the writer never asked', () => {
