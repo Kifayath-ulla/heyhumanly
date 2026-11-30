@@ -563,8 +563,9 @@ enum TextSafety {
             let to = c.to.trimmingCharacters(in: .punctuationCharacters)
             // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a wrong word.
             let spelled = right.replacingOccurrences(of: "n't", with: " not").replacingOccurrences(of: "'re", with: " are").replacingOccurrences(of: "'s", with: " is")
-            // "was unable" for "wasnt" says it another way; "wasn't" there would flip it. "does run" for "doesnt run" is still fixed.
-            let stem = spelled == right || !negated ? nil : spelled.components(separatedBy: " ").first
+            // "That still poses" for "Thats still" is reworded, not a lost "'s". A bare "was" for "wasnt" is kept only
+            // when the rewrite says "was unable"; "wasn't unable" would flip it, but "does run" for "doesnt run" is still fixed.
+            let stem = spelled == right || (right.hasSuffix("n't") && !negated) ? nil : spelled.components(separatedBy: " ").first
             if to.lowercased() != right && !(spelled != right && count(spelled, in: to) > 0) && !(stem.map { count($0, in: to) > 0 } ?? false) {
                 let lead = String(c.to.prefix { $0.isPunctuation }), trail = String(c.to.reversed().prefix { $0.isPunctuation }.reversed())
                 overrides[c.id] = lead + matchCase(right, like: from) + (c.to == lead ? "" : trail)
