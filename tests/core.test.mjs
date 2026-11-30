@@ -338,6 +338,7 @@ test('dropReply: an answer that turns the question back on the writer falls back
     "Could you explain why we're using Redis here instead of caching in memory?");
   assert.equal(HH.slangFor('formal')('r u free tmrw?', 'Are you free tomorrow?'), 'Are you free tomorrow?');
   assert.equal(HH.slangFor('friendly')('can someone explain why we use redis', 'Why do you want to use Redis?'), HH.fixGrammar('can someone explain why we use redis', HH.fixTypos('can someone explain why we use redis', 'can someone explain why we use redis')));
+  assert.equal(HH.slangFor('friendly')('any thoughts on the new layout?', 'What do you think of the new layout?'), 'What do you think of the new layout?');
   assert.equal(HH.slangFor('formal')('is a passport needed for the trip?', 'Do you need a passport for the trip?'), 'Do you need a passport for the trip?');
   assert.equal(HH.slangFor('friendly')(original, "It sounds like you want to know why we use Redis. Could someone explain why we're using Redis instead of caching in memory?"), fallback);
 });
