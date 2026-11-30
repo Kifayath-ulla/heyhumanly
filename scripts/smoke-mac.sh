@@ -70,6 +70,7 @@ styled Polish "see https://en.wikipedia.org/wiki/Mercury_(planet)" "See https://
 styled Professional "Can I get an update on the shipment?" "Could you provide an update on the shipment?" "Could you provide an update on the shipment?"
 styledLacks Friendly "we havent heard back from the recruiter, should i follow up?" "should you reach out to the recruiter?" "should you"
 styledLacks Friendly "we havent heard back from the recruiter, should i follow up?" "i haven't heard back from the recruiter yet. would you mind following up?" "would you mind"
+styled Professional "How lucky am I to have this team! Please send the photos." "I feel lucky to have this team! Could you send the photos?" "I feel lucky to have this team! Could you send the photos?"
 styled Professional "Should I recommend Alex for the role?" "Could you recommend Alex for the role?" "Should I recommend Alex for the role?"
 styled Professional "Quick question—should I follow up with the recruiter?" "Could you follow up with the recruiter?" "Quick question—should I follow up with the recruiter?"
 styled Professional "Should I follow up with the recruiter?" "Would you recommend that I follow up with the recruiter?" "Would you recommend that I follow up with the recruiter?"

@@ -372,6 +372,7 @@ test('speaker swap: "should i follow up?" asked of the reader falls back; the wr
     ['Should I follow up with the recruiter?', "Could you follow up with the recruiter if I don't hear back?"],
     ['Quick question—should I follow up with the recruiter?', 'Could you follow up with the recruiter?'],
     ['How should I follow up with the recruiter?', 'Could you follow up with the recruiter?']]) assert.equal(HH.slangFor('formal')(q, r), q);
+  assert.equal(HH.slangFor('formal')('How lucky am I to have this team! Please send the photos.', 'I feel lucky to have this team! Could you send the photos?'), 'I feel lucky to have this team! Could you send the photos?');
   const shift = 'Not only am I available, but I can also cover the morning shift. Please send the schedule.';
   assert.equal(HH.slangFor('formal')(shift, "I'm available and can also cover the morning shift. Could you please send the schedule?"), "I'm available and can also cover the morning shift. Could you please send the schedule?");
   assert.equal(HH.slangFor('polish')('do i need to bring anything?', 'Do you need to bring anything?'), 'do i need to bring anything?');
