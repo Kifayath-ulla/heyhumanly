@@ -94,6 +94,8 @@ enum RewriteGuard {
             if let guess = bestGuess(for: f) { return .replace(matchCase(guess, like: to)) }
             return .drop
         }
+        // "able" → "unable" says the opposite, even when the model reworded a "wasnt" next to it.
+        if ["un", "in", "im", "dis", "non"].contains(where: { t == $0 + f || f == $0 + t }) { return .drop }
         // Both are real words. A noun, adjective or adverb replaced by an unrelated one changes the meaning
         // ("thing" → "document"). Verbs, pronouns and small grammar words are left to the grammar check.
         if !similar, f.count >= 4, t.count >= 4, lemma(f) != lemma(t),
