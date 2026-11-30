@@ -552,6 +552,10 @@ enum TextSafety {
         let typos = commonTypos.filter { !preserve.contains($0.key) && lowerOriginal.contains($0.key) }
         guard !typos.isEmpty else { return rewrite }
         let set = ChangeSet(original: original, rewrite: rewrite)
+        // The rewrite moved a negation into a word ("able" → "unable").
+        let split: (String) -> Set<String> = { Set($0.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "'") }).map(String.init)) }
+        let had = split(original)
+        let negated = split(rewrite).contains { w in !had.contains(w) && ["un", "in", "im", "dis", "non"].contains { w.hasPrefix($0) && had.contains(String(w.dropFirst($0.count))) } }
         var overrides: [UUID: String] = [:]
         for c in set.changes {
             let from = c.from.trimmingCharacters(in: .punctuationCharacters)
@@ -559,8 +563,8 @@ enum TextSafety {
             let to = c.to.trimmingCharacters(in: .punctuationCharacters)
             // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a wrong word.
             let spelled = right.replacingOccurrences(of: "n't", with: " not").replacingOccurrences(of: "'re", with: " are").replacingOccurrences(of: "'s", with: " is")
-            // "was unable" for "wasnt" says it another way; "wasn't" there would flip it.
-            let stem = spelled == right ? nil : spelled.components(separatedBy: " ").first
+            // "was unable" for "wasnt" says it another way; "wasn't" there would flip it. "does run" for "doesnt run" is still fixed.
+            let stem = spelled == right || !negated ? nil : spelled.components(separatedBy: " ").first
             if to.lowercased() != right && !(spelled != right && count(spelled, in: to) > 0) && !(stem.map { count($0, in: to) > 0 } ?? false) {
                 let lead = String(c.to.prefix { $0.isPunctuation }), trail = String(c.to.reversed().prefix { $0.isPunctuation }.reversed())
                 overrides[c.id] = lead + matchCase(right, like: from) + (c.to == lead ? "" : trail)

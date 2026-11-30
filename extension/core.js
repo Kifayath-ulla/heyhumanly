@@ -247,9 +247,12 @@
     for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
     return prev[b.length];
   }
+  const NEG_PREFIXES = ['un', 'in', 'im', 'dis', 'non'];
   function fixTypos(original, rewrite) {
     let out = rewrite;
     const had = new Set(words(original));
+    // The rewrite moved a negation into a word ("able" → "unable").
+    const negated = words(rewrite).some((w) => !had.has(w) && NEG_PREFIXES.some((p) => w.startsWith(p) && had.has(w.slice(p.length))));
     for (const [typo, right] of Object.entries(TYPOS)) {
       // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence is a name ("Arent Fox").
       const re = new RegExp('(?<![\\w/.\\-])' + typo + '(?![\\w/\\-])', 'gi'), hits = original.match(re);
@@ -263,8 +266,8 @@
       if (fixed < hits.length) {
         let left = hits.length - fixed;
         // "you" may be a new object ("met you earlier"), not a mangled "youre": never make it "you're".
-        // Nor "was" for "wasnt": "was unable" says it another way, and "wasn't unable" would flip it.
-        const base = (right.match(/^([a-z]+)['’](?:re|s|ll|ve|d|m)$/i) || [])[1] || (spelled === right ? undefined : spelled.split(' ')[0]);
+        // Nor "was" for "wasnt" when the rewrite says "was unable": "wasn't unable" would flip it. "does run" for "doesnt run" is still fixed.
+        const base = (right.match(/^([a-z]+)['’](?:re|s|ll|ve|d|m)$/i) || [])[1] || (negated && spelled !== right ? spelled.split(' ')[0] : undefined);
         out = out.replace(/[A-Za-z']+/g, (w) => {
           const l = w.toLowerCase();
           if (left > 0 && !had.has(l) && l !== base && l[0] === typo[0] && editDistance(l, typo) <= 2) { left--; return matchCase(right, w); }
