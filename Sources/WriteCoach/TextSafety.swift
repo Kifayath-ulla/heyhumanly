@@ -242,6 +242,7 @@ enum TextSafety {
         options: .caseInsensitive
     )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
+    private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| might be| may be)\\s+(?:trying|looking|asking|wondering|referring|hoping|working)\\b|\\b(?:sounds|seems|looks) like you\\b|\\bwhy (?:do|did|would) you (?:want|need)\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
         pattern: "\\?|\\b(?:can|could|would|will) (?:you|u|someone|anyone)\\b|"
             + "\\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\\b",
@@ -295,7 +296,9 @@ enum TextSafety {
             || sentences.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
-        return askedSomething && !stillAsked
+        // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
+        let asksWriter = !has(youWord, o) && has(addressesWriter, r)
+        return askedSomething && (!stillAsked || asksWriter)
     }
 
     /// A leading "Sure," the writer didn't type is filler when a rewrite follows it ("Sure, could you send…"), not a reply.

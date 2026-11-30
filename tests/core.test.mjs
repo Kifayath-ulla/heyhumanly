@@ -329,6 +329,20 @@ test('dropReply ignores wh-led relative clauses but keeps actual questions', () 
     'Can you check it, is it ready');
 });
 
+test('dropReply: an answer that turns the question back on the writer falls back', () => {
+  const original = "can someone explain why we're using redis here instead of just caching in memory";
+  const fallback = HH.fixGrammar(original, HH.fixTypos(original, original));
+  const back = "Why not share what you're trying to achieve with Redis? It sounds like you might be looking for a more scalable solution. Redis can handle a lot more data than just caching in memory.";
+  assert.equal(HH.slangFor('friendly')(original, HH.fixTypos(original, back)), fallback);
+  assert.equal(HH.slangFor('friendly')(original, "Could you explain why we're using Redis here instead of caching in memory?"),
+    "Could you explain why we're using Redis here instead of caching in memory?");
+  assert.equal(HH.slangFor('formal')('r u free tmrw?', 'Are you free tomorrow?'), 'Are you free tomorrow?');
+  assert.equal(HH.slangFor('friendly')('can someone explain why we use redis', 'Why do you want to use Redis?'), HH.fixGrammar('can someone explain why we use redis', HH.fixTypos('can someone explain why we use redis', 'can someone explain why we use redis')));
+  assert.equal(HH.slangFor('friendly')('any thoughts on the new layout?', 'What do you think of the new layout?'), 'What do you think of the new layout?');
+  assert.equal(HH.slangFor('formal')('is a passport needed for the trip?', 'Do you need a passport for the trip?'), 'Do you need a passport for the trip?');
+  assert.equal(HH.slangFor('friendly')(original, "It sounds like you want to know why we use Redis. Could someone explain why we're using Redis instead of caching in memory?"), fallback);
+});
+
 test('dropReply: a rewrite keeps an ask when it retains its question or request', () => {
   assert.equal(HH.slangFor('shorter')('Can you resend the checklist?', 'Resend the checklist.'), 'Resend the checklist.');
   const report = 'Can you review the report?';
