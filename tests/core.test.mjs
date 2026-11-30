@@ -374,6 +374,8 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   const lead = 'the export skips empty rows. we should fix it before friday';
   assert.equal(run('formal', lead, 'Could you please provide more details? The export skips empty rows.'), safe(lead));
   assert.equal(run('formal', 'can u share more about the migration plan?', 'Could you please share more details about the migration plan?'), 'Could you please share more details about the migration plan?');
+  const load = 'can you share more of the workload?';
+  assert.equal(run('formal', load, 'Could you please provide more details about the workload?'), safe(load));
   const ship = 'did we spend more on shipping this month?';
   assert.equal(run('formal', ship, 'Could you please provide more information about shipping costs?'), safe(ship));
   const doc = 'the details are in the doc';
