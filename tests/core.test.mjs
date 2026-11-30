@@ -369,6 +369,9 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   const bug = 'not sure if this is a bug or expected, the export skips empty rows';
   assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows. Could you please provide more details on the context and the expected behavior?"), safe(bug));
   assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows."), "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows.");
+  assert.equal(run('formal', 'can you send more information?', 'Could you please provide more information?'), 'Could you please provide more information?');
+  const det = 'can u share more details on the outage?';
+  assert.equal(run('friendly', det, 'The outage was caused by a bad deploy. Hope this helps.'), safe(det));
   const off = 'is it ok if i take friday off? the sprint work is done';
   assert.equal(run('friendly', off, "why not give friday a break? the sprint work is all wrapped up, so it's perfect for a little relaxation."), safe(off));
   assert.equal(run('friendly', 'why not ship it friday?', 'Why not ship it on Friday?'), 'Why not ship it on Friday?');
