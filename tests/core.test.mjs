@@ -380,6 +380,10 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   assert.equal(run('formal', ship, 'Could you please provide more information about shipping costs?'), safe(ship));
   const doc = 'the details are in the doc';
   assert.equal(run('formal', doc, 'Could you please provide more details?'), safe(doc));
+  const exp = 'not sure if this is a bug or expected, the export skips empty rows';
+  assert.equal(run('formal', exp, 'Could you please clarify if this is a known issue or expected behavior? The export process appears to be skipping over empty rows.'), safe(exp));
+  assert.equal(run('formal', exp, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows. Could you please clarify if this is intended functionality or if there's an issue with the data being exported?"), safe(exp));
+  assert.equal(run('formal', 'can u confirm the time?', 'Could you please confirm the time?'), 'Could you please confirm the time?');
   const det = 'can u share more details on the outage?';
   assert.equal(run('friendly', det, 'The outage was caused by a bad deploy. Hope this helps.'), safe(det));
   const off = 'is it ok if i take friday off? the sprint work is done';
