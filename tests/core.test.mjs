@@ -148,6 +148,11 @@ test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', ()
   assert.equal(HH.fixTypos('i met\u00a0Arent Fox', 'I met\u00a0Arent Fox'), 'I met\u00a0Arent Fox');
   assert.equal(HH.fixTypos('it doesnt work, see https://x.com/doesnt-load', 'It doesnt work, see https://x.com/doesnt-load'), "It doesn't work, see https://x.com/doesnt-load");
   assert.equal(HH.fixTypos('i met Arent Fox. arent you coming', 'I met Arent Fox. Arent you coming'), "I met Arent Fox. Aren't you coming");
+  // A quoted typo is a mention of the mistake, so it stays as typed, even when the model corrected it.
+  const typo = "i think theres a typo in the email, it says 'recieve' instead of 'receive'";
+  assert.equal(HH.fixTypos(typo, typo), "i think there's a typo in the email, it says 'recieve' instead of 'receive'");
+  assert.equal(HH.fixTypos(typo, 'I think there\'s a typo in the email; it says "receive" instead of "receive."'), 'I think there\'s a typo in the email; it says "recieve" instead of "receive."');
+  assert.equal(HH.fixTypos('i recieve it daily', 'i recieve it daily'), 'i receive it daily');
   assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
   assert.equal(HH.fixTypos('thats fine', 'That is fine.'), 'That is fine.');
   assert.equal(HH.fixTypos('theres a bug', 'There is a bug.'), 'There is a bug.');
@@ -338,6 +343,15 @@ test('dropReply ignores wh-led relative clauses but keeps actual questions', () 
     'Could someone explain why we use Redis?');
   assert.equal(HH.slangFor('formal')('can u check it, is it ready', 'Can you check it, is it ready'),
     'Can you check it, is it ready');
+});
+
+test('speaker swap: "should i follow up?" asked of the reader falls back; the writer\'s own question stays', () => {
+  const o = "we haven't heard back from the recruiter, should i follow up?";
+  assert.equal(HH.slangFor('friendly')(o, 'should you reach out to the recruiter?'), o);
+  assert.equal(HH.slangFor('formal')(o, 'Should you reach out to the recruiter to inquire about the status of your application?'), o);
+  assert.equal(HH.slangFor('formal')(o, 'Should I follow up with the recruiter, who has not responded?'), 'Should I follow up with the recruiter, who has not responded?');
+  assert.equal(HH.slangFor('polish')('do i need to bring anything?', 'Do you need to bring anything?'), 'do i need to bring anything?');
+  assert.equal(HH.slangFor('polish')('can i help you with that?', 'Can I help you with that?'), 'Can I help you with that?');
 });
 
 test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary rewrites stay', () => {

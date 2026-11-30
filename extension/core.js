@@ -248,12 +248,28 @@
     return prev[b.length];
   }
   const NEG_PREFIXES = ['un', 'in', 'im', 'dis', 'non'];
+  // A typo in quotes is a mention ("it says 'recieve'"), not a mistake: it stays as typed (same as TextSafety.swift).
+  const MENTION = /(?<![\p{L}\p{N}])(['"‘“])(\p{L}+)([.,!?]?['"’”])(?![\p{L}\p{N}])/gu;
+  function keepMentions(original, rewrite) {
+    const oq = [...original.matchAll(MENTION)], rq = [...rewrite.matchAll(MENTION)];
+    if (!oq.some((m) => TYPOS[m[2].toLowerCase()]) || oq.length !== rq.length) return rewrite;
+    let out = '', at = 0;
+    rq.forEach((m, k) => {
+      const typed = oq[k][2], fixed = TYPOS[typed.toLowerCase()];
+      if (!fixed || m[2].toLowerCase() !== fixed) return;
+      const start = m.index + m[1].length;
+      out += rewrite.slice(at, start) + typed; at = start + m[2].length;
+    });
+    return out + rewrite.slice(at);
+  }
   function fixTypos(original, rewrite) {
-    let out = rewrite;
+    let out = keepMentions(original, rewrite);
     const had = new Set(words(original));
+    const mentioned = new Set([...original.matchAll(MENTION)].map((m) => m[2].toLowerCase()));
     // The rewrite moved a negation into a word ("able" → "unable").
     const negated = words(rewrite).some((w) => !had.has(w) && NEG_PREFIXES.some((p) => w.startsWith(p) && had.has(w.slice(p.length))));
     for (const [typo, right] of Object.entries(TYPOS)) {
+      if (mentioned.has(typo)) continue;
       // Not inside a link or path ("/doesnt-load"), and a capitalised word mid-sentence (not at a line start) is a name ("Arent Fox").
       const re = new RegExp('(?<![\\w/.\\-])' + typo + '(?![\\w/\\-])', 'gi'), hits = original.match(re);
       if (!hits) continue;
@@ -579,12 +595,15 @@
   const STATE_LEAD = /^\W*(?:(?:still|just|really|so|honestly|kinda)\s+)*(?:not sure|unsure|(?:confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\b(?![^.!?,;\n]*\?))/i;
   const STATE_YOU = /\byou(?:['’]re| are| were| seem| feel)\b|\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\b/i;
   const REQUEST_YOU = /\b(?:can|could|would|will|do|did|have|are|thank)\s+(?:you|u)\b/gi;
+  // The writer asking about their own next step ("should i follow up?") is now asked of the reader ("Should you reach out…?").
+  const ASKS_SELF = /\b(?:should|shall|can|could|may|might|must|do|did|am|will|would)\s+i\b/i, ASKS_READER = /\b(?:should|shall|can|could|may|might|must|do|did|are|will|would)\s+(?:you|u)\b/i;
   function swapsSpeaker(original, rewrite) {
     const o = firstSentence(original), r = firstSentence(rewrite.replace(LEAD_INTRO, ''));
     const verb = (s, lead) => ((s.replace(lead, '').match(SUBJECT_VERB) || [])[1] || '').toLowerCase().slice(0, 4);
     // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
     const po = original.replace(CODE, ' '), pr = rewrite.replace(CODE, ' ');
     if (!YOU.test(po) && STATE_YOU.test(pr.replace(REQUEST_YOU, ' ')) && !ME.test(pr) && (ME.test(po) || (YOU_LEAD.test(r) && STATE_LEAD.test(po)))) return true;
+    if (ASKS_SELF.test(po) && !YOU.test(po) && ASKS_READER.test(pr) && !ME.test(pr)) return true;
     if (I_LEAD.test(o) && YOU_LEAD.test(r) && !YOU.test(o) && verb(o, I_LEAD) !== '' && verb(o, I_LEAD) === verb(r, YOU_LEAD)) return true;
     // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
     const asked = new Set(tokens(o).map((w) => w.slice(0, 4)));

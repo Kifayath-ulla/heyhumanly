@@ -363,6 +363,9 @@ enum TextSafety {
     private static let stateLead = try! NSRegularExpression(pattern: "^\\W*(?:(?:still|just|really|so|honestly|kinda)\\s+)*(?:not sure|unsure|(?:confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\\b(?![^.!?,;\\n]*\\?))", options: .caseInsensitive)
     private static let stateYou = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| were| seem| feel)\\b|\\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\\b", options: .caseInsensitive)
     private static let requestYou = try! NSRegularExpression(pattern: "\\b(?:can|could|would|will|do|did|have|are|thank)\\s+(?:you|u)\\b", options: .caseInsensitive)
+    /// The writer asking about their own next step ("should i follow up?") is now asked of the reader ("Should you reach out…?").
+    private static let asksSelf = try! NSRegularExpression(pattern: "\\b(?:should|shall|can|could|may|might|must|do|did|am|will|would)\\s+i\\b", options: .caseInsensitive)
+    private static let asksReader = try! NSRegularExpression(pattern: "\\b(?:should|shall|can|could|may|might|must|do|did|are|will|would)\\s+(?:you|u)\\b", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -385,6 +388,7 @@ enum TextSafety {
         let po = plain(original), pr = plain(rewrite)
         let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
         if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && has(stateLead, po))) { return true }
+        if has(asksSelf, po) && !has(youWord, po) && has(asksReader, pr) && !has(meWord, pr) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
@@ -548,12 +552,31 @@ enum TextSafety {
         return out as String
     }
 
+    /// A typo in quotes is a mention ("it says 'recieve'"), not a mistake: it stays as typed.
+    /// Mirrored in extension/core.js (keepMentions).
+    private static let mentionRegex = try! NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])(['\"‘“])(\\p{L}+)([.,!?]?['\"’”])(?![\\p{L}\\p{N}])")
+    private static func mentions(_ text: String) -> [(word: String, range: NSRange)] {
+        let ns = text as NSString
+        return mentionRegex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { (ns.substring(with: $0.range(at: 2)), $0.range(at: 2)) }
+    }
+    static func keepMentions(original: String, rewrite: String) -> String {
+        let typed = mentions(original), got = mentions(rewrite)
+        guard typed.contains(where: { commonTypos[$0.word.lowercased()] != nil }), typed.count == got.count else { return rewrite }
+        var out = rewrite as NSString
+        for (t, g) in zip(typed, got).reversed() where commonTypos[t.word.lowercased()] == g.word.lowercased() {
+            out = out.replacingCharacters(in: g.range, with: t.word) as NSString
+        }
+        return out as String
+    }
+
     /// Where the original had a known typo, the rewrite must use the intended word (not "tbh" for "teh"),
     /// and typos the model left in are corrected.
     static func fixTypos(original: String, rewrite: String, preserve: Set<String> = []) -> String {
         let lowerOriginal = original.lowercased()
-        let typos = commonTypos.filter { !preserve.contains($0.key) && lowerOriginal.contains($0.key) }
-        guard !typos.isEmpty else { return rewrite }
+        let mentioned = Set(mentions(original).map { $0.word.lowercased() })
+        let typos = commonTypos.filter { !preserve.contains($0.key) && !mentioned.contains($0.key) && lowerOriginal.contains($0.key) }
+        guard !typos.isEmpty else { return keepMentions(original: original, rewrite: rewrite) }
+        let rewrite = keepMentions(original: original, rewrite: rewrite)
         let set = ChangeSet(original: original, rewrite: rewrite)
         // The rewrite moved a negation into a word ("able" → "unable").
         let split: (String) -> Set<String> = { Set($0.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "'") }).map(String.init)) }

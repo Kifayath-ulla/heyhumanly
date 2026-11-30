@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A typo you quote ("it says 'recieve'") stays as you typed it, so a rewrite no longer reads "'receive' instead of 'receive'".
+- A rewrite that turns your "should i follow up?" into "should you reach out?" falls back to your text.
+
 ## 0.1.35 — 2026-11-30
 
 - Fix only adds the missing apostrophe in "theres", "thats", "doesnt", "didnt", "isnt" and similar, without touching links, names like "Arent Fox", or a negation the rewrite moved into a word ("was unable").
