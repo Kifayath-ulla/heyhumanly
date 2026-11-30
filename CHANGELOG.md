@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A rewrite that asks you for "more details", or answers "is it ok if…?" with "Why not…?", falls back to your text.
+
 ## 0.1.32 — 2026-11-30
 
 - Answers to "does the contract cover…"-style questions, rewrites that make your "im confused…" about the reader, "What do you need help with?" replies and echoed instructions fall back to your text.

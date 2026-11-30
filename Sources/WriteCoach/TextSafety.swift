@@ -98,6 +98,9 @@ enum TextSafety {
     /// sentences, so it only gets the assistant and content checks. Mirrored in extension/core.js (dropInvented).
     private static let causal = try! NSRegularExpression(pattern: "\\b(?:due to|because|cuz|coz|bcuz|b/c|therefore|as a result|caused by|so that|hence|thus)\\b", options: .caseInsensitive)
     private static let addedChatSlang: Set<String> = Set("idk imo imho ngl tbh lol lmao smh ikr jk fr btw fyi bruh bro omg".split(separator: " ").map(String.init))
+    /// "Could you please provide more details…?" asks the writer, unless the writer already asked for details.
+    private static let detailsAsk = try! NSRegularExpression(pattern: "\\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give|send)(?: me| us)? (?:more|some|additional|further) (?:details?|info|information|context)\\b", options: .caseInsensitive)
+    private static let detailsWords = try! NSRegularExpression(pattern: "\\b(?:details?|info|information|context)\\b|\\b(?:tell (?:me|us)|share|say|explain) (?:a (?:bit|little) )?more\\b(?!\\s+of\\b)", options: .caseInsensitive)
     private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b", options: .caseInsensitive)
     /// The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
     private static let promptEcho = try! NSRegularExpression(pattern: "\\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\\b", options: .caseInsensitive)
@@ -145,6 +148,8 @@ enum TextSafety {
         let opener = intro.stringByReplacingMatches(in: lead, range: NSRange(location: 0, length: (lead as NSString).length), withTemplate: " ")
         if hits(assistant, opener) > hits(assistant, original) { return fallback }
         if hits(assistant, out) > hits(assistant, original) { return fallback }
+        let ownDetailsAsk = hits(detailsWords, original) > 0 && hits(stillAsked, original) > 0
+        if (hits(detailsAsk, opener) > 0 || hits(detailsAsk, out) > 0) && !ownDetailsAsk { return fallback }
         if !friendly && hits(apology, out) > hits(apology, original) { return fallback }
         // A rewrite whose content words are all new replaced the message instead of rewriting it.
         let kept = contentWords(out.replacingOccurrences(of: "`", with: " "))
@@ -247,6 +252,9 @@ enum TextSafety {
     )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
     private static let ownOffer = try! NSRegularExpression(pattern: "\\b(?:to|can i|i can|could i|i could)\\s+(?:help|assist|support)\\b", options: .caseInsensitive)
+    /// "Why not take Friday off?" suggests an answer to "is it ok if i take friday off?".
+    private static let suggests = try! NSRegularExpression(pattern: "(?:^|[.!?]\\s+)\\W*why not\\b", options: .caseInsensitive)
+    private static let ownSuggestion = try! NSRegularExpression(pattern: "\\b(?:why not|why don['’]?t|how about|what about|let['’]?s|should we|shall we|maybe we|we (?:should|could))\\b", options: .caseInsensitive)
     private static let helpOffer = try! NSRegularExpression(pattern: "\\bhow (?:can|may) I (?:help|assist)\\b", options: .caseInsensitive)
     private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| might be| may be)\\s+(?:trying|looking|asking|wondering|referring|hoping|working)\\b|\\b(?:sounds|seems|looks) like you\\b|\\bwhy (?:do|did|would) you (?:want|need)\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
@@ -303,7 +311,7 @@ enum TextSafety {
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
         // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && !has(ownOffer, o) && !has(helpOffer, o))
+        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(suggests, r) && !has(ownSuggestion, o)) || (has(helpOffer, r) && !has(ownOffer, o) && !has(helpOffer, o))
         return askedSomething && (!stillAsked || asksWriter)
     }
 
