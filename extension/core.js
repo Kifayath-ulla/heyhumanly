@@ -577,6 +577,7 @@
   // The writer's question or "lmk", with no question or request left, was answered instead of rewritten ("can someone explain why…" → "Redis is great…").
   const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:can|could|would|will|does|did|should|has)\s+(?:the|this|that|it|these|those|there)\b|(?:who|what(?!\s+(?:is|was)(?:\s+\p{L}+){1,4}\s+(?:is|was)\b(?!\s+(?:it|there|they|he|she|we|you|u|i)\b))|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/iu;
   const WH_LEAD = /^\W*(?:who|what|why|how|when|where|which|whos|whats|hows|wheres)\b/i;
+  const HELP_OFFER = /\bhow (?:can|may) I (?:help|assist)\b/i;
   const LMK = /\b(?:lmk|let me know)\b/i;
   const ADDRESSES_WRITER = /\byou(?:['’]re| are| might be| may be)\s+(?:trying|looking|asking|wondering|referring|hoping|working)\b|\b(?:sounds|seems|looks) like you\b|\bwhy (?:do|did|would) you (?:want|need)\b/i;
   const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
@@ -600,7 +601,7 @@
       rewriteSegments.some((s) => ASKED.test(s.trim()) && !WH_LEAD.test(s.trim())) ||
       rewriteSentences.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
     // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-    const asksWriter = !YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite);
+    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (HELP_OFFER.test(plainRewrite) && !/\b(?:help|assist)/i.test(o));
     return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && (!stillAsked || asksWriter);
   };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").
