@@ -603,7 +603,7 @@
       rewriteSegments.some((s) => ASKED.test(s.trim()) && !WH_LEAD.test(s.trim())) ||
       rewriteSentences.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
     // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (HELP_OFFER.test(plainRewrite) && !OWN_OFFER.test(o));
+    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (HELP_OFFER.test(plainRewrite) && !OWN_OFFER.test(o) && !HELP_OFFER.test(o));
     return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && (!stillAsked || asksWriter);
   };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").

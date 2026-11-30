@@ -303,7 +303,7 @@ enum TextSafety {
             || startsWithRequestedVerb
         let askedSomething = o.contains("?") || originalSegments.contains { has(asked, $0.trimmingCharacters(in: .whitespacesAndNewlines)) } || has(lmk, o)
         // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && !has(ownOffer, o))
+        let asksWriter = (!has(youWord, o) && has(addressesWriter, r)) || (has(helpOffer, r) && !has(ownOffer, o) && !has(helpOffer, o))
         return askedSomething && (!stillAsked || asksWriter)
     }
 
