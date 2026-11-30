@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.34 — 2026-11-30
 
 - A rewrite that adds "Could you please clarify…?" or "…confirm…?" to a message with no question falls back to your text.
+- Not notarized by Apple.
 
 ## 0.1.33 — 2026-11-30
 
