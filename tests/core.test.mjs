@@ -373,6 +373,7 @@ test('speaker swap: "should i follow up?" asked of the reader falls back; the wr
     ['Quick question—should I follow up with the recruiter?', 'Could you follow up with the recruiter?'],
     ['How should I follow up with the recruiter?', 'Could you follow up with the recruiter?'],
     ['Am I supposed to submit the report today?', 'Could you submit the report today?'],
+    ["If the recruiter doesn't respond by Friday, then should I follow up?", 'Could you follow up with the recruiter if there is no response by Friday?'],
     ['Should I suggest rescheduling the meeting?', 'Could you suggest rescheduling the meeting?']]) assert.equal(HH.slangFor('formal')(q, r), q);
   assert.equal(HH.slangFor('formal')('How lucky am I to have this team! Please send the photos.', 'I feel lucky to have this team! Could you send the photos?'), 'I feel lucky to have this team! Could you send the photos?');
   assert.equal(HH.slangFor('formal')('Am I supposed to submit the report today?', 'Could you clarify whether I am supposed to submit the report today?'), 'Could you clarify whether I am supposed to submit the report today?');

@@ -622,7 +622,7 @@
   // …or handed to the reader as a request: "should i follow up?" → "would you mind following up?"
   const ASKS_READER_TO = /\b(?:would\s+(?:you|u)\s+mind|(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?\p{L}+)/iu;
   // Only a question that opens its clause ("…, should i follow up?"), not "Not only am I free…"; "would you recommend that I follow up?" still leaves the step to the writer.
-  const ASKS_SELF_Q = /(?:^|[.!?,;:—–]\s*|\s-\s+|\b(?:so|and|but|or)\s+)(?:(?:how|when|where|what|why|which|who)\s+(?:\p{L}+\s+)?)?(?:(?:should|shall|must)\s+i\b|am\s+i\s+(?:supposed|meant|expected|required|allowed)\s+to\b|do\s+i\s+(?:need|have)\s+to\b)/imu;
+  const ASKS_SELF_Q = /(?:^|[.!?,;:—–]\s*|\s-\s+|\b(?:so|and|but|or)\s+)(?:then\s+)?(?:(?:how|when|where|what|why|which|who)\s+(?:\p{L}+\s+)?)?(?:(?:should|shall|must)\s+i\b|am\s+i\s+(?:supposed|meant|expected|required|allowed)\s+to\b|do\s+i\s+(?:need|have)\s+to\b)/imu;
   const KEEPS_STEP = /\b(?:recommend|suggest|advise|think|confirm|know|tell\s+me)\s+(?:that\s+|if\s+|whether\s+)?(?:i|we)\b|\b(?:that|if|whether)\s+(?:i|we)\s+(?:should|shall|must|need\s+to|have\s+to|(?:am|are)\s+(?:supposed|meant|expected|required|allowed)\s+to)\b/i;
   function swapsSpeaker(original, rewrite) {
     const o = firstSentence(original), r = firstSentence(rewrite.replace(LEAD_INTRO, ''));
