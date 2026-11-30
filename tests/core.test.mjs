@@ -377,6 +377,7 @@ test('speaker swap: "should i follow up?" asked of the reader falls back; the wr
     ['Should I suggest rescheduling the meeting?', 'Could you suggest rescheduling the meeting?']]) assert.equal(HH.slangFor('formal')(q, r), q);
   assert.equal(HH.slangFor('formal')('How lucky am I to have this team! Please send the photos.', 'I feel lucky to have this team! Could you send the photos?'), 'I feel lucky to have this team! Could you send the photos?');
   assert.equal(HH.slangFor('formal')('Am I supposed to submit the report today?', 'Could you clarify whether I am supposed to submit the report today?'), 'Could you clarify whether I am supposed to submit the report today?');
+  assert.equal(HH.slangFor('formal')("If the recruiter doesn't respond by Friday, then should I follow up?", 'If the recruiter does not respond by Friday, would you advise me to follow up?'), 'If the recruiter does not respond by Friday, would you advise me to follow up?');
   const only = 'I need approval first. Only then am I allowed to start. Please confirm the timeline.';
   assert.equal(HH.slangFor('formal')(only, 'I can start only after approval. Could you confirm the timeline?'), 'I can start only after approval. Could you confirm the timeline?');
   const shift = 'Not only am I available, but I can also cover the morning shift. Please send the schedule.';
