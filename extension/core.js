@@ -500,8 +500,9 @@
     const lead = rewrite.split(/(?<=[.!?])\s+/)[0].replace(INTRO, ' ');
     if (hits(ASSISTANT, lead) > hits(ASSISTANT, original)) return fallback;
     if (hits(ASSISTANT, out) > hits(ASSISTANT, original)) return fallback;
-    if ((DETAILS_ASK.test(lead) || DETAILS_ASK.test(out)) && !ownDetailsAsk(original)) return fallback;
-    if ((CLARIFY_ASK.test(lead) || CLARIFY_ASK.test(out)) && !STILL_ASKED.test(original.replace(CODE, ' ')) && !CLARIFY_VERB.test(original.replace(CODE, ' '))) return fallback;
+    const leadText = lead.replace(CODE, ' '), outText = out.replace(CODE, ' ');
+    if ((DETAILS_ASK.test(leadText) || DETAILS_ASK.test(outText)) && !ownDetailsAsk(original)) return fallback;
+    if ((CLARIFY_ASK.test(leadText) || CLARIFY_ASK.test(outText)) && !STILL_ASKED.test(original.replace(CODE, ' ')) && !CLARIFY_VERB.test(original.replace(CODE, ' '))) return fallback;
     if (!friendly && hits(APOLOGY, out) > hits(APOLOGY, original)) return fallback;
     // A rewrite whose content words are all new replaced the message instead of rewriting it.
     const kept = contentWords(out.replace(/`/g, ' '));
