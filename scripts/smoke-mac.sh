@@ -93,6 +93,7 @@ styled "Fix only" "hey, theres a typo in the second section" "hey, theres a typo
 styledLacks "Fix only" "she wasnt able to attend" "She was unable to attend." "unable"
 styledLacks Polish "the backup doesnt run" "The backup does run." "does run"
 styledLacks Polish "the service isnt available" "The service is unavailable." "is unavailable"
+styledLacks "Fix only" $'Release notes\nDoesnt load' $'Release notes\nDoesnt load' "Doesnt"
 styled "Fix only" "it doesnt work, see https://x.com/doesnt-load" "It doesnt work, see https://x.com/doesnt-load" "it doesn't work, see https://x.com/doesnt-load"
 styled "Fix only" "i met Arent Fox. arent you coming" "I met Arent Fox. Arent you coming" "I met Arent Fox. aren't you coming"
 styled Polish "send the deck to priya and the board" "Thanks for reaching out to us today." "send the deck to priya and the board"

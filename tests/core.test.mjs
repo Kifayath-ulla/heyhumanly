@@ -144,6 +144,7 @@ test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', ()
   // review: a reworded negation keeps its meaning, links stay as pasted and a mid-sentence name is left alone.
   assert.equal(HH.fixTypos('she wasnt able to attend', 'She was unable to attend.'), 'She was unable to attend.');
   assert.equal(HH.fixTypos('the backup doesnt run', 'The backup does run.'), "The backup doesn't run.");
+  assert.equal(HH.fixTypos('Release notes\nDoesnt load', 'Release notes\nDoesnt load'), "Release notes\nDoesn't load");
   assert.equal(HH.fixTypos('it doesnt work, see https://x.com/doesnt-load', 'It doesnt work, see https://x.com/doesnt-load'), "It doesn't work, see https://x.com/doesnt-load");
   assert.equal(HH.fixTypos('i met Arent Fox. arent you coming', 'I met Arent Fox. Arent you coming'), "I met Arent Fox. Aren't you coming");
   assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
