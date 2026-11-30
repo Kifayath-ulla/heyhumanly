@@ -619,6 +619,11 @@
   // The writer asking about their own next step ("should i follow up?") is now asked of the reader ("Should you reach out…?").
   // "Can I get an update?" → "Could you provide an update?" is the same request, so only advice and next-step questions count.
   const ASKS_SELF = /\b(?:should|shall|must|am)\s+i\b|\bdo\s+i\s+(?:need|have)\s+to\b/i, ASKS_READER = /\b(?:should|shall|must|are)\s+(?:you|u)\b|\bdo\s+(?:you|u)\s+(?:need|have)\s+to\b/i;
+  // …or handed to the reader as a request: "should i follow up?" → "would you mind following up?"
+  const ASKS_READER_TO = /\b(?:would\s+(?:you|u)\s+mind|(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?\p{L}+)/iu;
+  // Only a question that opens its clause ("…, should i follow up?"), not "Not only am I free…"; "would you recommend that I follow up?" still leaves the step to the writer.
+  const ASKS_SELF_Q = /(?:^|[.!?,;:—–]\s*|\s-\s+|\b(?:so|and|but|or)\s+)(?:then\s+)?(?:(?:how|when|where|what|why|which|who)\s+(?:\p{L}+\s+)?)?(?:(?:should|shall|must)\s+i\b|am\s+i\s+(?:supposed|meant|expected|required|allowed)\s+to\b|do\s+i\s+(?:need|have)\s+to\b)/imu;
+  const KEEPS_STEP = /\b(?:recommend|suggest|advise|think|confirm|know|tell\s+me)\s+(?:that\s+|if\s+|whether\s+)?(?:i|we)\b|\b(?:advise|recommend|tell|want|need)\s+(?:me|us)\s+to\b|\b(?:that|if|whether)\s+(?:i|we)\s+(?:should|shall|must|need\s+to|have\s+to|(?:am|are)\s+(?:supposed|meant|expected|required|allowed)\s+to)\b/i;
   function swapsSpeaker(original, rewrite) {
     const o = firstSentence(original), r = firstSentence(rewrite.replace(LEAD_INTRO, ''));
     const verb = (s, lead) => ((s.replace(lead, '').match(SUBJECT_VERB) || [])[1] || '').toLowerCase().slice(0, 4);
@@ -626,6 +631,7 @@
     const po = original.replace(CODE, ' '), pr = rewrite.replace(CODE, ' ');
     if (!YOU.test(po) && STATE_YOU.test(pr.replace(REQUEST_YOU, ' ')) && !ME.test(pr) && (ME.test(po) || (YOU_LEAD.test(r) && STATE_LEAD.test(po)))) return true;
     if (ASKS_SELF.test(po) && !YOU.test(po) && ASKS_READER.test(pr) && !ME.test(pr)) return true;
+    if (ASKS_SELF_Q.test(po) && !YOU.test(po) && !ASKS_SELF.test(pr) && ASKS_READER_TO.test(pr) && !KEEPS_STEP.test(pr)) return true;
     if (I_LEAD.test(o) && YOU_LEAD.test(r) && !YOU.test(o) && verb(o, I_LEAD) !== '' && verb(o, I_LEAD) === verb(r, YOU_LEAD)) return true;
     // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
     const asked = new Set(tokens(o).map((w) => w.slice(0, 4)));
