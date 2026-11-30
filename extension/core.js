@@ -585,6 +585,7 @@
   const OWN_OFFER = /\b(?:to|can i|i can|could i|i could)\s+(?:help|assist|support)\b/i;
   // "Why not take Friday off?" suggests an answer to "is it ok if i take friday off?".
   const SUGGESTS = /(?:^|[.!?]\s+)\W*why not\b/i;
+  const OWN_SUGGESTION = /\b(?:why not|why don['’]?t|how about|what about|let['’]?s|should we|shall we|maybe we|we (?:should|could))\b/i;
   const HELP_OFFER = /\bhow (?:can|may) I (?:help|assist)\b/i;
   const LMK = /\b(?:lmk|let me know)\b/i;
   const ADDRESSES_WRITER = /\byou(?:['’]re| are| might be| may be)\s+(?:trying|looking|asking|wondering|referring|hoping|working)\b|\b(?:sounds|seems|looks) like you\b|\bwhy (?:do|did|would) you (?:want|need)\b/i;
@@ -609,7 +610,7 @@
       rewriteSegments.some((s) => ASKED.test(s.trim()) && !WH_LEAD.test(s.trim())) ||
       rewriteSentences.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
     // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
-    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (SUGGESTS.test(plainRewrite) && !SUGGESTS.test(o)) || (HELP_OFFER.test(plainRewrite) && !OWN_OFFER.test(o) && !HELP_OFFER.test(o));
+    const asksWriter = (!YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite)) || (SUGGESTS.test(plainRewrite) && !OWN_SUGGESTION.test(o)) || (HELP_OFFER.test(plainRewrite) && !OWN_OFFER.test(o) && !HELP_OFFER.test(o));
     return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && (!stillAsked || asksWriter);
   };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").

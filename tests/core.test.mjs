@@ -374,6 +374,7 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   assert.equal(run('friendly', det, 'The outage was caused by a bad deploy. Hope this helps.'), safe(det));
   const off = 'is it ok if i take friday off? the sprint work is done';
   assert.equal(run('friendly', off, "why not give friday a break? the sprint work is all wrapped up, so it's perfect for a little relaxation."), safe(off));
+  assert.equal(run('friendly', "why don't we ship it friday?", 'Why not ship it on Friday?'), 'Why not ship it on Friday?');
   assert.equal(run('friendly', 'why not ship it friday?', 'Why not ship it on Friday?'), 'Why not ship it on Friday?');
   assert.equal(run('formal', 'can u share more details on the outage?', 'Could you please share more details on the outage?'), 'Could you please share more details on the outage?');
 });
