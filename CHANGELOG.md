@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.35 — 2026-11-30
+
+- Fix only adds the missing apostrophe in "theres", "thats", "doesnt", "didnt", "isnt" and similar, without touching links, names like "Arent Fox", or a negation the rewrite moved into a word ("was unable").
+- An invented request the model wraps in backticks no longer skips the rewrite checks.
+- Not notarized by Apple.
+
 ## 0.1.34 — 2026-11-30
 
 - A rewrite that adds "Could you please clarify…?" or "…confirm…?" to a message with no question falls back to your text.
