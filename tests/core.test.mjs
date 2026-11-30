@@ -370,6 +370,9 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows. Could you please provide more details on the context and the expected behavior?"), safe(bug));
   assert.equal(run('formal', bug, "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows."), "I'm not entirely sure if this is a bug or expected behavior. The export process appears to be skipping over empty rows.");
   assert.equal(run('formal', 'can you send more information?', 'Could you please provide more information?'), 'Could you please provide more information?');
+  assert.equal(run('formal', 'can you tell me more?', 'Could you please provide more details?'), 'Could you please provide more details?');
+  const doc = 'the details are in the doc';
+  assert.equal(run('formal', doc, 'Could you please provide more details?'), safe(doc));
   const det = 'can u share more details on the outage?';
   assert.equal(run('friendly', det, 'The outage was caused by a bad deploy. Hope this helps.'), safe(det));
   const off = 'is it ok if i take friday off? the sprint work is done';

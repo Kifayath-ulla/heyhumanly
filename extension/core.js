@@ -468,7 +468,8 @@
   const ASSISTANT = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b|\bI['’]?d be (?:happy|glad) to help\b|\bI['’]?m (?:happy|glad) to help\b|\bno problem at all\b|\bfeel free to ask\b|\bask me again\b|\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\b|\b(?:sorry|sry) to hear\b|\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\b|\bI['’]?m (?:so |really )?glad (?:to hear|you like)\b|\bI appreciate your (?:feedback|kind words|recognition)\b|\b(?:clarify|explain) what (?:you|u) mean\b|\bwhat (?:you|u)(?:['’]?re| are| r) referring to\b|\bhope this helps\b|\bwhat (?:else )?(?:do|can) (?:you|u) need help with\b/gi;
   // "Could you please provide more details…?" asks the writer, unless the writer already asked for details.
   const DETAILS_ASK = /\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give|send)(?: me| us)? (?:more|some|additional|further) (?:details?|info|information|context)\b/i;
-  const DETAILS_WORDS = /\b(?:details?|info|information|context)\b/i;
+  const DETAILS_WORDS = /\b(?:details?|info|information|context)\b|\btell (?:me|us) more\b|\bmore (?:about|on)\b/i;
+  const ownDetailsAsk = (text) => DETAILS_WORDS.test(text) && STILL_ASKED.test(text);
   // The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
   const PROMPT_ECHO = /\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\b/i;
   const INTRO = /\b(?:here['’]?s|here is) (?:a|an|the|your) [^.!?:\n]*\b(?:version|rewrite|message)\b/gi;
@@ -496,7 +497,7 @@
     const lead = rewrite.split(/(?<=[.!?])\s+/)[0].replace(INTRO, ' ');
     if (hits(ASSISTANT, lead) > hits(ASSISTANT, original)) return fallback;
     if (hits(ASSISTANT, out) > hits(ASSISTANT, original)) return fallback;
-    if (DETAILS_ASK.test(out) && !DETAILS_WORDS.test(original)) return fallback;
+    if (DETAILS_ASK.test(out) && !ownDetailsAsk(original)) return fallback;
     if (!friendly && hits(APOLOGY, out) > hits(APOLOGY, original)) return fallback;
     // A rewrite whose content words are all new replaced the message instead of rewriting it.
     const kept = contentWords(out.replace(/`/g, ' '));
