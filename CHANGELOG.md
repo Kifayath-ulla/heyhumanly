@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.31 — 2026-11-30
 
 - A rewrite that answers your question by asking you one back ("Why not share what you're trying to achieve?") falls back to your text.
+- Not notarized by Apple.
 
 ## 0.1.30 — 2026-11-29
 
