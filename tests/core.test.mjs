@@ -140,6 +140,10 @@ test('restoreCode keeps backtick spans exactly; a lost span returns the original
 });
 
 test('fixTypos: "teh" becomes "the", never a different near word like "tbh"', () => {
+  assert.equal(HH.fixTypos('theres a bug, thats all', 'theres a bug, thats all'), "there's a bug, that's all");
+  assert.equal(HH.fixTypos('it doesnt load and i didnt change it', 'It doesnt load and I didnt change it.'), "It doesn't load and I didn't change it.");
+  assert.equal(HH.fixTypos('thats fine', 'That is fine.'), 'That is fine.');
+  assert.equal(HH.fixTypos('theres a bug', 'There is a bug.'), 'There is a bug.');
   assert.equal(HH.fixTypos('send teh file', 'send tbh file'), 'send the file');
   assert.equal(HH.fixTypos('send teh file', 'send teh file'), 'send the file');
   assert.equal(HH.fixTypos('Teh end', 'The end'), 'The end');
@@ -689,7 +693,7 @@ test('review: "??" tidied to "?" after a "Sure," filler still counts as the same
 test('a "Sure," before a scrap of the message stays a reply, so the writer\'s words are not lost', () => {
   const o = 'sry, cant make it tmrw cuz im sick, lmk if thats ok';
   assert.equal(HH.dropFiller(o, 'Sure, lmk if thats ok.'), 'Sure, lmk if thats ok.');
-  assert.equal(HH.slangFor('polish')(o, 'Sure, lmk if thats ok.'), o);
+  assert.equal(HH.slangFor('polish')(o, 'Sure, lmk if thats ok.'), "sry, cant make it tmrw cuz im sick, lmk if that's ok");
 });
 
 test('Friendly keeps an added friendly line but drops a question the writer never asked', () => {

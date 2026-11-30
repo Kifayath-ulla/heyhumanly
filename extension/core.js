@@ -223,7 +223,8 @@
   // Same clean-ups as TextSafety.swift: code in backticks stays as written, known typos get the intended word.
   const TYPOS = { teh: 'the', hte: 'the', adn: 'and', nad: 'and', taht: 'that', thta: 'that', wiht: 'with', whit: 'with', becuase: 'because', becasue: 'because',
     recieve: 'receive', recieved: 'received', seperate: 'separate', definately: 'definitely', occured: 'occurred', untill: 'until', wich: 'which', thier: 'their',
-    freind: 'friend', beleive: 'believe', tommorow: 'tomorrow', tomorow: 'tomorrow', alot: 'a lot', youre: 'you\'re', dont: 'don\'t' };
+    freind: 'friend', beleive: 'believe', tommorow: 'tomorrow', tomorow: 'tomorrow', alot: 'a lot', youre: 'you\'re', dont: 'don\'t',
+    theres: 'there\'s', thats: 'that\'s', doesnt: 'doesn\'t', didnt: 'didn\'t', isnt: 'isn\'t', wasnt: 'wasn\'t', arent: 'aren\'t', werent: 'weren\'t', hasnt: 'hasn\'t', havent: 'haven\'t', couldnt: 'couldn\'t', shouldnt: 'shouldn\'t', wouldnt: 'wouldn\'t' };
   const CODE = /`[^`\n]+`/g;
   function restoreCode(original, rewrite) {
     const spans = original.match(CODE) || []; if (!spans.length) return rewrite;
@@ -255,8 +256,8 @@
       if (re.test(out)) { out = out.replace(re, (m) => matchCase(right, m)); continue; }
       // The model swapped the typo for a different near word ("teh" → "tbh"): use the intended one.
       // Only a new word with the same first letter, once per typo, so unrelated new words are left alone.
-      // "do not" for "dont" is the intended word spelled out, not a near word to swap ("I don't not think").
-      const spelled = right.replace(/n't$/, ' not').replace(/'re$/, ' are');
+      // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a near word to swap.
+      const spelled = right.replace(/n't$/, ' not').replace(/'re$/, ' are').replace(/'s$/, ' is');
       const fixed = countWord(right, out) + (spelled === right ? 0 : Math.max(0, countWord(spelled, out) - countWord(spelled, original)));
       if (fixed < hits.length) {
         let left = hits.length - fixed;

@@ -9,6 +9,7 @@ enum TextSafety {
         "becuase": "because", "becasue": "because", "recieve": "receive", "recieved": "received", "seperate": "separate",
         "definately": "definitely", "occured": "occurred", "untill": "until", "wich": "which", "thier": "their", "freind": "friend",
         "beleive": "believe", "tommorow": "tomorrow", "tomorow": "tomorrow", "alot": "a lot", "youre": "you're", "dont": "don't",
+        "theres": "there's", "thats": "that's", "doesnt": "doesn't", "didnt": "didn't", "isnt": "isn't", "wasnt": "wasn't", "arent": "aren't", "werent": "weren't", "hasnt": "hasn't", "havent": "haven't", "couldnt": "couldn't", "shouldnt": "shouldn't", "wouldnt": "wouldn't",
     ]
 
     /// All clean-ups for a coaching rewrite (Quick Fix, Teach Me, inline).
@@ -556,8 +557,8 @@ enum TextSafety {
             let from = c.from.trimmingCharacters(in: .punctuationCharacters)
             guard let right = typos[from.lowercased()], !from.contains(" ") else { continue }
             let to = c.to.trimmingCharacters(in: .punctuationCharacters)
-            // "do not" for "dont" is the intended word spelled out, not a wrong word ("I don't not think").
-            let spelled = right.replacingOccurrences(of: "n't", with: " not").replacingOccurrences(of: "'re", with: " are")
+            // "do not" for "dont" or "that is" for "thats" is the intended word spelled out, not a wrong word.
+            let spelled = right.replacingOccurrences(of: "n't", with: " not").replacingOccurrences(of: "'re", with: " are").replacingOccurrences(of: "'s", with: " is")
             if to.lowercased() != right && !(spelled != right && count(spelled, in: to) > 0) {
                 let lead = String(c.to.prefix { $0.isPunctuation }), trail = String(c.to.reversed().prefix { $0.isPunctuation }.reversed())
                 overrides[c.id] = lead + matchCase(right, like: from) + (c.to == lead ? "" : trail)
