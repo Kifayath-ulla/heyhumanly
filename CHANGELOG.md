@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.32 — 2026-11-30
 
 - Answers to "does the contract cover…"-style questions, rewrites that make your "im confused…" about the reader, "What do you need help with?" replies and echoed instructions fall back to your text.
+- Not notarized by Apple.
 
 ## 0.1.31 — 2026-11-30
 
