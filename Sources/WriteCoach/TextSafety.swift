@@ -119,14 +119,17 @@ enum TextSafety {
     }
 
     static func dropInvented(original: String, rewrite: String, preserve: [String] = [], keepSlang slang: Bool = true, friendly: Bool = false) -> String {
+        // Backticks the writer never typed aren't code, so text the model wraps in them is still checked.
+        let ownCode = !codeRanges(original as NSString).isEmpty
         func plain(_ s: String) -> String {
-            codeRegex.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: " ")
+            guard ownCode else { return s.replacingOccurrences(of: "`", with: "") }
+            return codeRegex.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: " ")
         }
         func hits(_ re: NSRegularExpression, _ s: String) -> Int {
             let p = plain(s)
             return re.numberOfMatches(in: p, range: NSRange(location: 0, length: (p as NSString).length))
         }
-        let fallback = codeRanges(original as NSString).isEmpty ? apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang) : original
+        let fallback = ownCode ? original : apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang)
         // A lowercase "bc" the writer typed is a reason; one in the rewrite may be a lowercased place name (BC).
         if !friendly && hits(causal, rewrite) > hits(causal, original) + hits(lowercaseBc, original) { return fallback }
         let originalText = plain(original), rewriteText = plain(rewrite)

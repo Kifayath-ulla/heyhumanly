@@ -391,6 +391,9 @@ test('mac v0.1.32: a request for more details and a "why not…?" suggestion fal
   assert.equal(run('formal', done, 'Could you please confirm the date with the vendor?'), safe(done));
   const code = 'the `confirm` flag skips the prompt';
   assert.equal(run('formal', code, 'Could you please clarify the `confirm` flag? It skips the prompt.'), code);
+  const rows = 'not sure if this is a bug or expected, the export skips empty rows';
+  assert.equal(run('formal', rows, 'The export skips empty rows. `Could you please clarify if this is expected?`'), safe(rows));
+  assert.equal(run('formal', rows, '`Could you please provide more details on the context?` The export skips empty rows.'), safe(rows));
   assert.equal(run('formal', 'can u confirm the time?', 'Could you please confirm the time?'), 'Could you please confirm the time?');
   const det = 'can u share more details on the outage?';
   assert.equal(run('friendly', det, 'The outage was caused by a bad deploy. Hope this helps.'), safe(det));
