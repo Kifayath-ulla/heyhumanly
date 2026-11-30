@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.36 — 2026-11-30
 
 - A typo you quote ("it says 'recieve'") stays as you typed it, so a rewrite no longer reads "'receive' instead of 'receive'".
 - A rewrite that turns your "should i follow up?" into "should you reach out?" falls back to your text. "Can I get an update?" → "Could you provide an update?" still goes through.
