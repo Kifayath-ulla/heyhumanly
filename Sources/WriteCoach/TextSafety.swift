@@ -101,6 +101,9 @@ enum TextSafety {
     /// "Could you please provide more details…?" asks the writer, unless the writer already asked for details.
     private static let detailsAsk = try! NSRegularExpression(pattern: "\\b(?:could|can|would) (?:you|u) (?:please )?(?:provide|share|give|send)(?: me| us)? (?:more|some|additional|further) (?:details?|info|information|context)\\b", options: .caseInsensitive)
     private static let detailsWords = try! NSRegularExpression(pattern: "\\b(?:details?|info|information|context)\\b|\\b(?:tell (?:me|us)|share|say|explain) (?:a (?:bit|little) )?more\\b(?!\\s+of\\b)", options: .caseInsensitive)
+    /// "Could you please clarify/confirm…?" asks the reader something the writer never asked.
+    private static let clarifyAsk = try! NSRegularExpression(pattern: "\\b(?:could|can|would) (?:you|u) (?:please )?(?:clarify|confirm|elaborate|advise)\\b", options: .caseInsensitive)
+    private static let clarifyVerb = try! NSRegularExpression(pattern: "(?:^|[.!?;,]\\s*|\\b(?:and|then|also) )\\W*(?:(?:please|pls|plz|kindly) )?(?:clarify|confirm|elaborate|advise)\\b", options: .caseInsensitive)
     private static let assistant = try! NSRegularExpression(pattern: "\\b(?:here(?:'|’)?s|here is) (?:a|an|the|your) [^.!?:\\n]*\\b(?:version|rewrite|message)\\b|\\bI(?:'|’)?d be (?:happy|glad) to help\\b|\\bI(?:'|’)?m (?:happy|glad) to help\\b|\\bno problem at all\\b|\\bfeel free to ask\\b|\\bask me again\\b|\\bif you need (?:any )?(?:more|further|additional) (?:help|info|information|assistance)\\b|\\b(?:sorry|sry) to hear\\b|\\b(?:thank(?:s| you)|thx|ty) for (?:sharing )?(?:your|the) (?:feedback|kind words|compliment)\\b|\\bI(?:'|’)?m (?:so |really )?glad (?:to hear|you like)\\b|\\bI appreciate your (?:feedback|kind words|recognition)\\b|\\b(?:clarify|explain) what (?:you|u) mean\\b|\\bwhat (?:you|u)(?:['’]?re| are| r) referring to\\b|\\bhope this helps\\b|\\bwhat (?:else )?(?:do|can) (?:you|u) need help with\\b", options: .caseInsensitive)
     /// The prompt's own instructions echoed back ("same energy, same slang…") are not a rewrite.
     private static let promptEcho = try! NSRegularExpression(pattern: "\\b(?:same energy|same slang|same contractions|writer['’]s register|formal, polite or corporate)\\b", options: .caseInsensitive)
@@ -149,7 +152,9 @@ enum TextSafety {
         if hits(assistant, opener) > hits(assistant, original) { return fallback }
         if hits(assistant, out) > hits(assistant, original) { return fallback }
         let ownDetailsAsk = hits(detailsWords, original) > 0 && hits(stillAsked, original) > 0
-        if (hits(detailsAsk, opener) > 0 || hits(detailsAsk, out) > 0) && !ownDetailsAsk { return fallback }
+        let openerText = plain(opener), outText = plain(out)
+        if (hits(detailsAsk, openerText) > 0 || hits(detailsAsk, outText) > 0) && !ownDetailsAsk { return fallback }
+        if (hits(clarifyAsk, openerText) > 0 || hits(clarifyAsk, outText) > 0) && hits(stillAsked, original) == 0 && hits(clarifyVerb, originalText) == 0 { return fallback }
         if !friendly && hits(apology, out) > hits(apology, original) { return fallback }
         // A rewrite whose content words are all new replaced the message instead of rewriting it.
         let kept = contentWords(out.replacingOccurrences(of: "`", with: " "))

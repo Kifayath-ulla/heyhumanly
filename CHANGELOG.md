@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A rewrite that adds "Could you please clarify…?" or "…confirm…?" to a message with no question falls back to your text.
+
 ## 0.1.33 — 2026-11-30
 
 - A rewrite that asks you for "more details", or answers "is it ok if…?" with "Why not…?", falls back to your text.
