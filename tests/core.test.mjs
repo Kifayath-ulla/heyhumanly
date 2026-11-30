@@ -337,6 +337,8 @@ test('dropReply: an answer that turns the question back on the writer falls back
   assert.equal(HH.slangFor('friendly')(original, "Could you explain why we're using Redis here instead of caching in memory?"),
     "Could you explain why we're using Redis here instead of caching in memory?");
   assert.equal(HH.slangFor('formal')('r u free tmrw?', 'Are you free tomorrow?'), 'Are you free tomorrow?');
+  assert.equal(HH.slangFor('formal')('is a passport needed for the trip?', 'Do you need a passport for the trip?'), 'Do you need a passport for the trip?');
+  assert.equal(HH.slangFor('friendly')(original, "It sounds like you want to know why we use Redis. Could someone explain why we're using Redis instead of caching in memory?"), fallback);
 });
 
 test('dropReply: a rewrite keeps an ask when it retains its question or request', () => {

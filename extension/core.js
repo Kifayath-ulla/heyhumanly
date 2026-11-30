@@ -569,7 +569,7 @@
   const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:who|what(?!\s+(?:is|was)(?:\s+\p{L}+){1,4}\s+(?:is|was)\b(?!\s+(?:it|there|they|he|she|we|you|u|i)\b))|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/iu;
   const WH_LEAD = /^\W*(?:who|what|why|how|when|where|which|whos|whats|hows|wheres)\b/i;
   const LMK = /\b(?:lmk|let me know)\b/i;
-  const ADDRESSES_WRITER = /\byou(?:['’]re| are| were| might| may| seem| sound| want| need| mean|['’]ve| have been)\b/i;
+  const ADDRESSES_WRITER = /\byou(?:['’]re| are| might be| may be)\s+(?:trying|looking|asking|wondering|referring|hoping|working)\b|\b(?:sounds|seems|looks) like you\b/i;
   const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
   const ASK_VERB = /^\W*(?:can|could|would|will)\s+(?:u|you|someone|anyone|anybody)\s+(?:please\s+|pls\s+|plz\s+)?(\p{L}+)/iu;
   const FIRST_WORD = /^\W*(\p{L}+)/u;

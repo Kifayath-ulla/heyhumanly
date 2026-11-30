@@ -242,7 +242,7 @@ enum TextSafety {
         options: .caseInsensitive
     )
     private static let lmk = try! NSRegularExpression(pattern: "\\b(?:lmk|let me know)\\b", options: .caseInsensitive)
-    private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| were| might| may| seem| sound| want| need| mean|['’]ve| have been)\\b", options: .caseInsensitive)
+    private static let addressesWriter = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| might be| may be)\\s+(?:trying|looking|asking|wondering|referring|hoping|working)\\b|\\b(?:sounds|seems|looks) like you\\b", options: .caseInsensitive)
     private static let stillAsked = try! NSRegularExpression(
         pattern: "\\?|\\b(?:can|could|would|will) (?:you|u|someone|anyone)\\b|"
             + "\\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\\b",
