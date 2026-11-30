@@ -579,7 +579,7 @@ enum TextSafety {
             for m in re.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
                 let word = ns.substring(with: m.range), before = ns.substring(to: m.range.location)
                 if word.range(of: "^[A-Z][a-z]", options: .regularExpression) != nil,
-                   before.range(of: "[^.!?\\s][ \\t]*$", options: .regularExpression) != nil { continue }
+                   before.range(of: "[^.!?\\s][^\\S\\r\\n]*$", options: .regularExpression) != nil { continue }
                 out = (out as NSString).replacingCharacters(in: m.range, with: matchCase(right, like: word))
             }
         }
