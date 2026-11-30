@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- "should i follow up?" handed to the reader as "would you mind following up?" falls back to your text.
+
 ## 0.1.36 — 2026-11-30
 
 - A typo you quote ("it says 'recieve'") stays as you typed it, so a rewrite no longer reads "'receive' instead of 'receive'".

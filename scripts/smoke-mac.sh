@@ -69,6 +69,7 @@ styled "Fix only" "docs: https://x.com/a and https://x.com/b" "docs: https://x.c
 styled Polish "see https://en.wikipedia.org/wiki/Mercury_(planet)" "See https://en.wikipedia.org/wiki/Mercury_%28planet%29." "See https://en.wikipedia.org/wiki/Mercury_(planet)."
 styled Professional "Can I get an update on the shipment?" "Could you provide an update on the shipment?" "Could you provide an update on the shipment?"
 styledLacks Friendly "we havent heard back from the recruiter, should i follow up?" "should you reach out to the recruiter?" "should you"
+styledLacks Friendly "we havent heard back from the recruiter, should i follow up?" "i haven't heard back from the recruiter yet. would you mind following up?" "would you mind"
 styledLacks Friendly "is it ok if i take friday off? the sprint work is done" "why not give friday a break? the sprint work is all wrapped up, so it's perfect for a little relaxation." "why not"
 styledLacks Professional "not sure if this is a bug or expected, the export skips empty rows" "You're unsure if this is a bug or an expected behavior, right? The export is skipping empty rows." "unsure"
 styledLacks Professional "not sure if this is a bug or expected, the export skips empty rows" "The export skips empty rows. `Could you please clarify if this is expected?`" "clarify"

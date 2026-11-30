@@ -367,6 +367,8 @@ enum TextSafety {
     /// "Can I get an update?" → "Could you provide an update?" is the same request, so only advice and next-step questions count.
     private static let asksSelf = try! NSRegularExpression(pattern: "\\b(?:should|shall|must|am)\\s+i\\b|\\bdo\\s+i\\s+(?:need|have)\\s+to\\b", options: .caseInsensitive)
     private static let asksReader = try! NSRegularExpression(pattern: "\\b(?:should|shall|must|are)\\s+(?:you|u)\\b|\\bdo\\s+(?:you|u)\\s+(?:need|have)\\s+to\\b", options: .caseInsensitive)
+    /// …or handed to the reader as a request: "should i follow up?" → "would you mind following up?"
+    private static let asksReaderTo = try! NSRegularExpression(pattern: "\\b(?:would\\s+(?:you|u)\\s+mind|(?:can|could|will|would)\\s+(?:you|u)\\s+(?:please\\s+)?\\p{L}+)", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -390,6 +392,7 @@ enum TextSafety {
         let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
         if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && has(stateLead, po))) { return true }
         if has(asksSelf, po) && !has(youWord, po) && has(asksReader, pr) && !has(meWord, pr) { return true }
+        if has(asksSelf, po) && !has(youWord, po) && !has(asksSelf, pr) && has(asksReaderTo, pr) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
