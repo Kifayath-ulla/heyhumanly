@@ -346,6 +346,8 @@ test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary r
   assert.equal(run('formal', 'anyone free to pair on the flaky test after lunch', 'Are you available to pair on the flaky test after lunch?'), 'Are you available to pair on the flaky test after lunch?');
   assert.equal(run('formal', 'do this by friday pls', 'Please complete this by Friday.'), 'Please complete this by Friday.');
   assert.equal(run('formal', 'what can i do to help with the rollout?', 'How can I help with the rollout?'), 'How can I help with the rollout?');
+  const bugQ = 'not sure if this is a bug? the export skips empty rows';
+  assert.equal(run('formal', bugQ, "You're not sure if this is a bug? The export skips empty rows."), safe(bugQ));
   assert.equal(run('friendly', 'ready for the demo?', "You're ready for the demo?"), "You're ready for the demo?");
   assert.equal(run('formal', 'have the team send the deck by friday', 'Have the team send the deck by Friday.'), 'Have the team send the deck by Friday.');
 });

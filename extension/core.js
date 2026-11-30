@@ -557,6 +557,7 @@
   const firstSentence = (s) => s.replace(CODE, ' ').trim().split(/(?<=[.!?])\s+/)[0];
   // Answers that reword the word asked about: "r u free?" → "I'm available."
   const ANSWER = { avai: 'free', free: 'avai' }, NOT = /\b(?:not|never|\w+n['’]t|cant|dont|wont|isnt|arent|wasnt|didnt|doesnt)\b/i;
+  const STATE_LEAD = /^\W*(?:not sure|unsure|confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\b/i;
   const STATE_YOU = /\byou(?:['’]re| are| were| seem| feel)\b|\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\b/i;
   const REQUEST_YOU = /\b(?:can|could|would|will|do|did|have|are|thank)\s+(?:you|u)\b/gi;
   function swapsSpeaker(original, rewrite) {
@@ -564,7 +565,7 @@
     const verb = (s, lead) => ((s.replace(lead, '').match(SUBJECT_VERB) || [])[1] || '').toLowerCase().slice(0, 4);
     // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
     const po = original.replace(CODE, ' '), pr = rewrite.replace(CODE, ' ');
-    if (!YOU.test(po) && STATE_YOU.test(pr.replace(REQUEST_YOU, ' ')) && !ME.test(pr) && (ME.test(po) || (YOU_LEAD.test(r) && !po.includes('?')))) return true;
+    if (!YOU.test(po) && STATE_YOU.test(pr.replace(REQUEST_YOU, ' ')) && !ME.test(pr) && (ME.test(po) || (YOU_LEAD.test(r) && STATE_LEAD.test(po)))) return true;
     if (I_LEAD.test(o) && YOU_LEAD.test(r) && !YOU.test(o) && verb(o, I_LEAD) !== '' && verb(o, I_LEAD) === verb(r, YOU_LEAD)) return true;
     // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
     const asked = new Set(tokens(o).map((w) => w.slice(0, 4)));

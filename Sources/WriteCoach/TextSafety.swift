@@ -341,6 +341,7 @@ enum TextSafety {
     private static let youWord = try! NSRegularExpression(pattern: "\\b(?:you|u|ur|your|youre|you['’](?:re|ll|ve|d))\\b", options: .caseInsensitive)
     private static let meWord = try! NSRegularExpression(pattern: "\\b(?:i|im|i['’]m|i['’]ll|i['’]ve|i['’]d|me|my)\\b", options: .caseInsensitive)
     private static let subjectVerb = try! NSRegularExpression(pattern: "^\\W*(?:(?:am|are|is|was|were|be|been|will|would|have|has|had|r|can|could|should|shall|may|might|must|do|does|did|not|never|just|also|still|really|\\p{L}+ly)\\s+)*(\\p{L}+)", options: .caseInsensitive)
+    private static let stateLead = try! NSRegularExpression(pattern: "^\\W*(?:not sure|unsure|confused|stuck|lost|worried|tired|sorry|glad|happy|excited|annoyed|frustrated)\\b", options: .caseInsensitive)
     private static let stateYou = try! NSRegularExpression(pattern: "\\byou(?:['’]re| are| were| seem| feel)\\b|\\b(?:confuses|confused|bothers|worries|surprises|annoys|frustrates) you\\b", options: .caseInsensitive)
     private static let requestYou = try! NSRegularExpression(pattern: "\\b(?:can|could|would|will|do|did|have|are|thank)\\s+(?:you|u)\\b", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
@@ -364,7 +365,7 @@ enum TextSafety {
         // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
         let po = plain(original), pr = plain(rewrite)
         let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
-        if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && !po.contains("?"))) { return true }
+        if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && has(stateLead, po))) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
