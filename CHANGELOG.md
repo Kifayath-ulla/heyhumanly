@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Answers to "does the contract cover…"-style questions, rewrites that make your "im confused…" about the reader, "What do you need help with?" replies and echoed instructions fall back to your text.
+
 ## 0.1.31 — 2026-11-30
 
 - A rewrite that answers your question by asking you one back ("Why not share what you're trying to achieve?") falls back to your text.

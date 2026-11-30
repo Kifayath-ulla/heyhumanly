@@ -329,6 +329,24 @@ test('dropReply ignores wh-led relative clauses but keeps actual questions', () 
     'Can you check it, is it ready');
 });
 
+test('sweep: answers, speaker swaps and echoed prompt text fall back; ordinary rewrites stay', () => {
+  const safe = (o) => HH.fixGrammar(o, HH.fixTypos(o, o));
+  const run = (g, o, r) => HH.slangFor(g)(o, HH.fixTypos(o, r));
+  const off = 'is it ok if i take friday off? the sprint work is done';
+  assert.equal(run('friendly', off, "Sure, I'm free on Friday. What do you need help with?"), safe(off));
+  const bug = 'not sure if this is a bug or expected, the export skips empty rows';
+  assert.equal(run('formal', bug, "You're unsure if this is a bug or an expected behavior, right? The export is skipping empty rows."), safe(bug));
+  const policy = 'im confused about the new expense policy, does it apply to contractors';
+  assert.equal(run('fixOnly', policy, 'It confuses you about the new expense policy, does it apply to contractors?'), safe(policy));
+  assert.equal(run('shorter', policy, 'same energy, same slang, same contractions, same punctuation style. never make the text more formal, polite or corporate than the writer made it.'), safe(policy));
+  const contract = 'does the contract cover weekend support or just weekdays';
+  assert.equal(run('shorter', contract, 'The contract covers only weekdays, not weekends.'), safe(contract));
+  assert.equal(run('shorter', contract, 'Does the contract cover weekends or only weekdays?'), 'Does the contract cover weekends or only weekdays?');
+  assert.equal(run('formal', policy, "I'm confused about the new expense policy. Does it apply to contractors?"), "I'm confused about the new expense policy. Does it apply to contractors?");
+  assert.equal(run('formal', 'anyone free to pair on the flaky test after lunch', 'Are you available to pair on the flaky test after lunch?'), 'Are you available to pair on the flaky test after lunch?');
+  assert.equal(run('formal', 'do this by friday pls', 'Please complete this by Friday.'), 'Please complete this by Friday.');
+});
+
 test('dropReply: an answer that turns the question back on the writer falls back', () => {
   const original = "can someone explain why we're using redis here instead of just caching in memory";
   const fallback = HH.fixGrammar(original, HH.fixTypos(original, original));
