@@ -569,6 +569,7 @@
   const ASKED = /^\W*(?:(?:is|are|was|were)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she|it|this|that|there|the)\b|(?:can|could|would|will|do|does|did|should|has|have|r)\s+(?:u|you|we|i|someone|anyone|anybody|they|he|she)\b|(?:who|what(?!\s+(?:is|was)(?:\s+\p{L}+){1,4}\s+(?:is|was)\b(?!\s+(?:it|there|they|he|she|we|you|u|i)\b))|why|how|when|where|which)(?:['’]?s\b|\s+(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\b)|(?:whos|whats|hows|wheres)\b)/iu;
   const WH_LEAD = /^\W*(?:who|what|why|how|when|where|which|whos|whats|hows|wheres)\b/i;
   const LMK = /\b(?:lmk|let me know)\b/i;
+  const ADDRESSES_WRITER = /\byou(?:['’]re| are| were| might| may| seem| sound| want| need| mean|['’]ve| have been)\b/i;
   const STILL_ASKED = /\?|\b(?:can|could|would|will) (?:you|u|someone|anyone)\b|\b(?:please|pls|plz|kindly|let me know|lmk|tell me|ping me|text me|wonder(?:ing)?|like to know|curious)\b/i;
   const ASK_VERB = /^\W*(?:can|could|would|will)\s+(?:u|you|someone|anyone|anybody)\s+(?:please\s+|pls\s+|plz\s+)?(\p{L}+)/iu;
   const FIRST_WORD = /^\W*(\p{L}+)/u;
@@ -589,7 +590,9 @@
     const stillAsked = STILL_ASKED.test(plainRewrite) ||
       rewriteSegments.some((s) => ASKED.test(s.trim()) && !WH_LEAD.test(s.trim())) ||
       rewriteSentences.some((s) => ASKED.test(s.trim())) || startsWithRequestedVerb;
-    return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && !stillAsked;
+    // "can someone explain…" → "Why not share what you're trying to achieve?" turns the question back on the writer.
+    const asksWriter = !YOU.test(o) && ADDRESSES_WRITER.test(plainRewrite);
+    return (o.includes('?') || originalSegments.some((s) => ASKED.test(s.trim())) || LMK.test(o)) && (!stillAsked || asksWriter);
   };
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").
   const ownOpener = (original, op) => original.toLowerCase().replace(/’/g, "'").includes(op) ||

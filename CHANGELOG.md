@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A rewrite that answers your question by asking you one back ("Why not share what you're trying to achieve?") falls back to your text.
+
 ## 0.1.30 — 2026-11-29
 
 - Friendly no longer lets an explanation replace your question when it contains a ", which can…" clause.
