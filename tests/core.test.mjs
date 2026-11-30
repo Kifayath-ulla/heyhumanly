@@ -366,6 +366,10 @@ test('speaker swap: "should i follow up?" asked of the reader falls back; the wr
   assert.equal(HH.slangFor('formal')(o, 'We have not heard back from the recruiter. Could you please follow up?'), o);
   assert.equal(HH.slangFor('formal')(o, 'We have not heard back from the recruiter. Should I follow up, or could you check?'), 'We have not heard back from the recruiter. Should I follow up, or could you check?');
   assert.equal(HH.slangFor('formal')('should i send it to you tomorrow?', 'Could you confirm if I should send it tomorrow?'), 'Could you confirm if I should send it tomorrow?');
+  // An advice request still leaves the step to the writer; an inverted statement is not a question.
+  assert.equal(HH.slangFor('formal')('Should I follow up with the recruiter?', 'Would you recommend that I follow up with the recruiter?'), 'Would you recommend that I follow up with the recruiter?');
+  const shift = 'Not only am I available, but I can also cover the morning shift. Please send the schedule.';
+  assert.equal(HH.slangFor('formal')(shift, "I'm available and can also cover the morning shift. Could you please send the schedule?"), "I'm available and can also cover the morning shift. Could you please send the schedule?");
   assert.equal(HH.slangFor('polish')('do i need to bring anything?', 'Do you need to bring anything?'), 'do i need to bring anything?');
   assert.equal(HH.slangFor('polish')('can i help you with that?', 'Can I help you with that?'), 'Can I help you with that?');
   // Mac v0.1.35 (qwen2.5:3b): a reply with an invented question, and an offer to explain, fall back.

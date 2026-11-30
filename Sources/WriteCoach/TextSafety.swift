@@ -369,6 +369,9 @@ enum TextSafety {
     private static let asksReader = try! NSRegularExpression(pattern: "\\b(?:should|shall|must|are)\\s+(?:you|u)\\b|\\bdo\\s+(?:you|u)\\s+(?:need|have)\\s+to\\b", options: .caseInsensitive)
     /// …or handed to the reader as a request: "should i follow up?" → "would you mind following up?"
     private static let asksReaderTo = try! NSRegularExpression(pattern: "\\b(?:would\\s+(?:you|u)\\s+mind|(?:can|could|will|would)\\s+(?:you|u)\\s+(?:please\\s+)?\\p{L}+)", options: .caseInsensitive)
+    /// Only a question that opens its clause ("…, should i follow up?"), not "Not only am I free…"; "would you recommend that I follow up?" still leaves the step to the writer.
+    private static let asksSelfQuestion = try! NSRegularExpression(pattern: "(?:^|[.!?,;:]\\s*|\\b(?:so|and|but|or|then)\\s+)(?:should|shall|must|am)\\s+i\\b|(?:^|[.!?,;:]\\s*|\\b(?:so|and|but|or|then)\\s+)do\\s+i\\s+(?:need|have)\\s+to\\b", options: [.caseInsensitive, .anchorsMatchLines])
+    private static let keepsStep = try! NSRegularExpression(pattern: "\\b(?:recommend|suggest|advise)\\b|\\b(?:that|if|whether)\\s+(?:i|we)\\b", options: .caseInsensitive)
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -392,7 +395,7 @@ enum TextSafety {
         let addressed = requestYou.stringByReplacingMatches(in: pr, range: NSRange(location: 0, length: (pr as NSString).length), withTemplate: " ")
         if !has(youWord, po) && has(stateYou, addressed) && !has(meWord, pr) && (has(meWord, po) || (has(youLead, r) && has(stateLead, po))) { return true }
         if has(asksSelf, po) && !has(youWord, po) && has(asksReader, pr) && !has(meWord, pr) { return true }
-        if has(asksSelf, po) && !has(youWord, po) && !has(asksSelf, pr) && has(asksReaderTo, pr) { return true }
+        if has(asksSelfQuestion, po) && !has(youWord, po) && !has(asksSelf, pr) && has(asksReaderTo, pr) && !has(keepsStep, pr) { return true }
         if has(iLead, o), has(youLead, r), !has(youWord, o) {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
