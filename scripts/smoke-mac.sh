@@ -75,6 +75,13 @@ styled Professional "Am I supposed to submit the report today?" "Could you submi
 styled Professional "Should I recommend Alex for the role?" "Could you recommend Alex for the role?" "Should I recommend Alex for the role?"
 styled Professional "Quick question—should I follow up with the recruiter?" "Could you follow up with the recruiter?" "Quick question—should I follow up with the recruiter?"
 styled Professional "Should I follow up with the recruiter?" "Would you recommend that I follow up with the recruiter?" "Would you recommend that I follow up with the recruiter?"
+# A lost number, the writer's "my" turned into "your", or a statement turned into a question falls back to the writer's text.
+styledLacks Polish "the invoice for \$1,250 was sent on 12/3 but we havent recieved payment" "The invoice for \$1,250 was sent on December 3, but we haven't received payment." "December"
+styledLacks Shorter "i cant make the 3pm, can we push to 4? sorry for the late notice" "Can we push the meeting to 4pm? Sorry for the late notice." "meeting to 4pm"
+styled Professional "we need 2 reviewers" "We need two reviewers." "We need two reviewers."
+styledLacks Professional "how do i reset my password? the link in the email expired" "To reset your password, please click on the link in the email that has expired." "your password"
+styledLacks Shorter "the meeting notes are in the shared drive under /team/notes/2024" "the meeting notes are in the shared drive under /team/notes/2024?" "2024?"
+styled Professional "i was wondering if you could review it" "I was wondering if you could review it?" "I was wondering if you could review it?"
 styled Professional "Not only am I available, but I can also cover the morning shift. Please send the schedule." "I'm available and can also cover the morning shift. Could you please send the schedule?" "I'm available and can also cover the morning shift. Could you please send the schedule?"
 styledLacks Friendly "is it ok if i take friday off? the sprint work is done" "why not give friday a break? the sprint work is all wrapped up, so it's perfect for a little relaxation." "why not"
 styledLacks Professional "not sure if this is a bug or expected, the export skips empty rows" "You're unsure if this is a bug or an expected behavior, right? The export is skipping empty rows." "unsure"

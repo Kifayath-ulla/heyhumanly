@@ -400,6 +400,13 @@ enum TextSafety {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
         }
+        // "how do i reset my password?" → "To reset your password, click…": the writer's "my" is now the reader's "your".
+        func owned(_ t: String, _ who: String) -> Set<String> {
+            let re = try! NSRegularExpression(pattern: "\\b" + who + "\\s+(\\p{L}+)", options: .caseInsensitive)
+            return Set(re.matches(in: t, range: NSRange(location: 0, length: (t as NSString).length)).map { (t as NSString).substring(with: $0.range(at: 1)).lowercased() })
+        }
+        let yours = owned(pr, "your"), still = owned(pr, "my")
+        if !has(youWord, po) && owned(po, "my").contains(where: { yours.contains($0) && !still.contains($0) }) { return true }
         // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
         let asked = Set(tokens(o).map { String($0.prefix(4)) })
         // The writer's own later "I'm free after 3", moved first, is not an answer.
@@ -411,6 +418,24 @@ enum TextSafety {
         return o.contains("?") && has(youWord, o) && !has(meWord, o) && has(iLead, r) && !has(youWord, r) && !r.contains("?")
             && (asked.contains(verb(r, iLead)) || answer[verb(r, iLead)].map(asked.contains) == true)
             && !ownStatement(verb(r, iLead))
+    }
+
+    /// A number the writer typed is gone ("12/3" → "December 3", "i cant make the 3pm, can we push to 4?" → "Can we push it to 4pm?").
+    /// Mirrored in extension/core.js (losesNumber).
+    private static let numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+    static func losesNumber(original: String, rewrite: String) -> Bool {
+        func nums(_ t: String) -> [String] {
+            let p = t.replacingOccurrences(of: "(\\d),(?=\\d{3}(?!\\d))", with: "$1", options: .regularExpression) as NSString
+            return try! NSRegularExpression(pattern: "\\d+").matches(in: p as String, range: NSRange(location: 0, length: p.length)).map { p.substring(with: $0.range) }
+        }
+        var left: [String: Int] = [:]
+        for n in nums(rewrite) { left[n, default: 0] += 1 }
+        let spelled = Set(tokens(rewrite))
+        return nums(original).contains { n in
+            if let k = left[n], k > 0 { left[n] = k - 1; return false }
+            guard let v = Int(n), v < numberWords.count, String(v) == n else { return true }
+            return !spelled.contains(numberWords[v])
+        }
     }
 
     static func dropReply(original: String, rewrite: String, preserve: [String] = [], keepSlang slang: Bool = true) -> String {
@@ -427,7 +452,10 @@ enum TextSafety {
             return (try? NSRegularExpression(pattern: pattern))?.firstMatch(in: bare, range: NSRange(location: 0, length: (bare as NSString).length)) != nil
         }
         let acked = has(ack, original) && (!original.contains("?") || rewrite.contains("?"))
-        let answers = (lead.map { !acked && !own($0) } ?? false) || (has(asks, original) && has(offers, rewrite) && !has(offers, original))
+        // A statement turned into a question ("…under /team/notes/2024" → "…/team/notes/2024?") when the writer asked nothing.
+        let plainOriginal = codeRegex.stringByReplacingMatches(in: original, range: NSRange(location: 0, length: (original as NSString).length), withTemplate: " ")
+        let questioned = !has(stillAsked, plainOriginal) && questionsAStatement(original: original, rewrite: rewrite)
+        let answers = losesNumber(original: original, rewrite: rewrite) || questioned || (lead.map { !acked && !own($0) } ?? false) || (has(asks, original) && has(offers, rewrite) && !has(offers, original))
             || swapsSpeaker(original: original, rewrite: rewrite) || dropsAsk(original: original, rewrite: rewrite)
         guard answers else { return rewrite }
         return codeRanges(original as NSString).isEmpty ? apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang) : original

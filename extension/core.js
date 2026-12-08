@@ -633,6 +633,10 @@
     if (ASKS_SELF.test(po) && !YOU.test(po) && ASKS_READER.test(pr) && !ME.test(pr)) return true;
     if (ASKS_SELF_Q.test(po) && !YOU.test(po) && !ASKS_SELF.test(pr) && ASKS_READER_TO.test(pr) && !KEEPS_STEP.test(pr)) return true;
     if (I_LEAD.test(o) && YOU_LEAD.test(r) && !YOU.test(o) && verb(o, I_LEAD) !== '' && verb(o, I_LEAD) === verb(r, YOU_LEAD)) return true;
+    // "how do i reset my password?" → "To reset your password, click…": the writer's "my" is now the reader's "your".
+    const owned = (t, who) => new Set([...t.matchAll(new RegExp('\\b' + who + '\\s+(\\p{L}+)', 'giu'))].map((m) => m[1].toLowerCase()));
+    const mine = owned(po, 'my'), yours = owned(pr, 'your'), still = owned(pr, 'my');
+    if (!YOU.test(po) && [...mine].some((w) => yours.has(w) && !still.has(w))) return true;
     // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
     const asked = new Set(tokens(o).map((w) => w.slice(0, 4)));
     const v = verb(r, I_LEAD);
@@ -677,7 +681,22 @@
   // The writer's own opener, also when typed without its apostrophe at the start of a sentence ("its fine, no worries" → "It's fine").
   const ownOpener = (original, op) => original.toLowerCase().replace(/’/g, "'").includes(op) ||
     new RegExp('(?:^|[.!?]\\s+)\\W*' + op.replace(/'/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(original.toLowerCase().replace(/['’]/g, '').trim());
-  const replies = (original, rewrite) => (opener(rewrite) !== '' && !(ACK.test(original) && (!original.includes('?') || rewrite.includes('?'))) && !ownOpener(original, opener(rewrite))) || (ASKS.test(original) && OFFERS.test(rewrite) && !OFFERS.test(original)) || swapsSpeaker(original, rewrite) || dropsAsk(original, rewrite);
+  // A number the writer typed is gone ("12/3" → "December 3", "i cant make the 3pm, can we push to 4?" → "Can we push it to 4pm?").
+  const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  function losesNumber(original, rewrite) {
+    const nums = (t) => t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/\d+/g) || [];
+    const left = new Map();
+    for (const n of nums(rewrite)) left.set(n, (left.get(n) || 0) + 1);
+    const spelled = tokens(rewrite);
+    return nums(original).some((n) => {
+      const k = left.get(n) || 0;
+      if (k) { left.set(n, k - 1); return false; }
+      return !(Number(n) < NUMBER_WORDS.length && String(Number(n)) === n && spelled.includes(NUMBER_WORDS[Number(n)]));
+    });
+  }
+  // A statement turned into a question ("…under /team/notes/2024" → "…/team/notes/2024?") when the writer asked nothing.
+  const questionsStatement = (original, rewrite) => !STILL_ASKED.test(original.replace(CODE, ' ')) && questionsAStatement(original, rewrite);
+  const replies = (original, rewrite) => losesNumber(original, rewrite) || questionsStatement(original, rewrite) || (opener(rewrite) !== '' && !(ACK.test(original) && (!original.includes('?') || rewrite.includes('?'))) && !ownOpener(original, opener(rewrite))) || (ASKS.test(original) && OFFERS.test(rewrite) && !OFFERS.test(original)) || swapsSpeaker(original, rewrite) || dropsAsk(original, rewrite);
   const dropReply = (original, rewrite) =>
     !replies(original, rewrite) ? rewrite : /`[^`\n]+`/.test(original) ? original : fixGrammar(original, fixTypos(original, original));
   // A leading "Sure," the writer didn't type is filler when a rewrite follows it ("Sure, could you send…"), not a reply.
@@ -747,7 +766,7 @@
     return { original: text, casual, moves: detect(text, text, casual), stats: readability(text) };
   }
 
-  root.HH = { DEFAULTS, MAX_CHARS, builtinStatus, builtinSession, isCasual, detect, tighten, analyse, quickCheck, restoreCode, fixTypos, fixGrammar, keepOfCourse, keepSlang, slangFor, cutsWords, dropInvented,
+  root.HH = { DEFAULTS, MAX_CHARS, builtinStatus, builtinSession, isCasual, detect, tighten, analyse, quickCheck, restoreCode, fixTypos, fixGrammar, keepOfCourse, keepSlang, slangFor, cutsWords, losesNumber, dropInvented,
     dropReply, dropFiller, caseFor, keepLowercase, listModels, diagnose, pullModel, originFix, extensionOrigin, platform, isLocalEndpoint, isWritingModel, readability, buildPrompt, buildStylePrompt, promptFor, STYLES, STYLE_LIST, cleanRewrite, wordyHits, passiveHits, repeatedOpener, clock };
   if (typeof module !== 'undefined') module.exports = root.HH;
 })(typeof self !== 'undefined' ? self : globalThis);
