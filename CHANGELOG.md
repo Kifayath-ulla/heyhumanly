@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.38 — 2026-12-08
 
 - A rewrite that drops or changes a number you typed ("12/3" → "December 3", or "i cant make the 3pm" dropped) falls back to your text.
 - An answer that turns your "my password" into "your password" ("To reset your password, click…") falls back to your text.
