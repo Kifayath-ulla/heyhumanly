@@ -818,6 +818,10 @@ test('dropReply: a lost number, a "my" turned into "your" or a statement turned 
   assert.equal(HH.slangFor('formal')(reset, 'To reset your password, please click on the link in the email that has expired.'), safe(reset));
   assert.equal(HH.slangFor('formal')(reset, 'How do I reset my password? The link in the email has expired.'), 'How do I reset my password? The link in the email has expired.');
   assert.equal(HH.slangFor('formal')('can you check my PR?', 'Could you please review your PR and mine?'), 'Could you please review your PR and mine?');
+  assert.equal(HH.slangFor('formal')('pls check my review notes before friday', 'Please check my notes before your review on Friday.'), 'Please check my notes before your review on Friday.');
+  assert.equal(HH.slangFor('formal')('i need to reset my password now', 'To reset your password, open Settings.'), HH.fixGrammar('i need to reset my password now', HH.fixTypos('i need to reset my password now', 'i need to reset my password now')));
+  assert.equal(HH.losesNumber('fix teh `retry(3)` call, it fails 2 times', 'Fix the `retry(4)` call; it fails 2 times.'), false);
+  assert.equal(HH.losesNumber('it fails 2 times', 'It fails `twice`.'), true);
   const notes = 'the meeting notes are in the shared drive under /team/notes/2024';
   assert.equal(HH.slangFor('shorter')(notes, 'the meeting notes are in the shared drive under /team/notes/2024?'), safe(notes));
   assert.equal(HH.slangFor('shorter')(notes, 'The meeting notes are in the shared drive under `/team/notes/2024`.'), 'The meeting notes are in the shared drive under `/team/notes/2024`.');

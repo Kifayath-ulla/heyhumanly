@@ -372,6 +372,7 @@ enum TextSafety {
     /// Only a question that opens its clause ("…, should i follow up?"), not "Not only am I free…"; "would you recommend that I follow up?" still leaves the step to the writer.
     private static let asksSelfQuestion = try! NSRegularExpression(pattern: "(?:^|[.!?,;:—–]\\s*|\\s-\\s+|\\b(?:so|and|but|or)\\s+)(?:then\\s+)?(?:(?:how|when|where|what|why|which|who)\\s+(?:\\p{L}+\\s+)?)?(?:(?:should|shall|must)\\s+i\\b|am\\s+i\\s+(?:supposed|meant|expected|required|allowed)\\s+to\\b|do\\s+i\\s+(?:need|have)\\s+to\\b)", options: [.caseInsensitive, .anchorsMatchLines])
     private static let keepsStep = try! NSRegularExpression(pattern: "\\b(?:recommend|suggest|advise|think|confirm|know|tell\\s+me)\\s+(?:that\\s+|if\\s+|whether\\s+)?(?:i|we)\\b|\\b(?:advise|recommend|tell|want|need)\\s+(?:me|us)\\s+to\\b|\\b(?:that|if|whether)\\s+(?:i|we)\\s+(?:should|shall|must|need\\s+to|have\\s+to|(?:am|are)\\s+(?:supposed|meant|expected|required|allowed)\\s+to)\\b", options: .caseInsensitive)
+    private static let functionWords: Set<String> = ["of", "for", "to", "is", "was", "are", "and", "or", "but", "so", "the", "a", "an", "in", "on", "at", "by", "with", "from", "that", "this", "it", "has", "have", "had", "will", "would", "can", "could", "please", "now", "today", "again", "too", "yet", "already", "anymore", "i", "you", "we", "he", "she", "they", "me", "us", "them", "if", "when", "since", "because", "then"]
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -401,12 +402,18 @@ enum TextSafety {
             if !v.isEmpty && v == verb(r, youLead) { return true }
         }
         // "how do i reset my password?" → "To reset your password, click…": the writer's "my" is now the reader's "your".
-        func owned(_ t: String, _ who: String) -> Set<String> {
-            let re = try! NSRegularExpression(pattern: "\\b" + who + "\\s+(\\p{L}+)", options: .caseInsensitive)
-            return Set(re.matches(in: t, range: NSRange(location: 0, length: (t as NSString).length)).map { (t as NSString).substring(with: $0.range(at: 1)).lowercased() })
+        // "my review notes" is not "your review": a second content word names a different thing.
+        func owned(_ t: String, _ who: String) -> [(String, String)] {
+            let re = try! NSRegularExpression(pattern: "\\b" + who + "\\s+(\\p{L}+)(?:\\s+(\\p{L}+))?", options: .caseInsensitive)
+            let ns = t as NSString
+            return re.matches(in: t, range: NSRange(location: 0, length: ns.length)).map { m in
+                (ns.substring(with: m.range(at: 1)).lowercased(), m.range(at: 2).location == NSNotFound ? "" : ns.substring(with: m.range(at: 2)).lowercased())
+            }
         }
-        let yours = owned(pr, "your"), still = owned(pr, "my")
-        if !has(youWord, po) && owned(po, "my").contains(where: { yours.contains($0) && !still.contains($0) }) { return true }
+        func keys(_ t: String, _ who: String) -> Set<String> { Set(owned(t, who).flatMap { $0.1.isEmpty ? [$0.0] : [$0.0, $0.0 + " " + $0.1] }) }
+        let yours = keys(pr, "your"), still = keys(pr, "my")
+        let mine = owned(po, "my").map { !$0.1.isEmpty && !functionWords.contains($0.1) ? $0.0 + " " + $0.1 : $0.0 }
+        if !has(youWord, po) && mine.contains(where: { yours.contains($0) && !still.contains($0) }) { return true }
         // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
         let asked = Set(tokens(o).map { String($0.prefix(4)) })
         // The writer's own later "I'm free after 3", moved first, is not an answer.
@@ -431,7 +438,8 @@ enum TextSafety {
         var left: [String: Int] = [:]
         for n in nums(rewrite) { left[n, default: 0] += 1 }
         let spelled = Set(tokens(rewrite))
-        return nums(original).contains { n in
+        let plainOriginal = codeRegex.stringByReplacingMatches(in: original, range: NSRange(location: 0, length: (original as NSString).length), withTemplate: " ")
+        return nums(plainOriginal).contains { n in
             if let k = left[n], k > 0 { left[n] = k - 1; return false }
             guard let v = Int(n), v < numberWords.count, String(v) == n else { return true }
             return !spelled.contains(numberWords[v])

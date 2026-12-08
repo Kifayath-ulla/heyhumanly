@@ -624,7 +624,8 @@
   // Only a question that opens its clause ("…, should i follow up?"), not "Not only am I free…"; "would you recommend that I follow up?" still leaves the step to the writer.
   const ASKS_SELF_Q = /(?:^|[.!?,;:—–]\s*|\s-\s+|\b(?:so|and|but|or)\s+)(?:then\s+)?(?:(?:how|when|where|what|why|which|who)\s+(?:\p{L}+\s+)?)?(?:(?:should|shall|must)\s+i\b|am\s+i\s+(?:supposed|meant|expected|required|allowed)\s+to\b|do\s+i\s+(?:need|have)\s+to\b)/imu;
   const KEEPS_STEP = /\b(?:recommend|suggest|advise|think|confirm|know|tell\s+me)\s+(?:that\s+|if\s+|whether\s+)?(?:i|we)\b|\b(?:advise|recommend|tell|want|need)\s+(?:me|us)\s+to\b|\b(?:that|if|whether)\s+(?:i|we)\s+(?:should|shall|must|need\s+to|have\s+to|(?:am|are)\s+(?:supposed|meant|expected|required|allowed)\s+to)\b/i;
-  function swapsSpeaker(original, rewrite) {
+const FUNCTION_WORD = /^(?:of|for|to|is|was|are|and|or|but|so|the|a|an|in|on|at|by|with|from|that|this|it|has|have|had|will|would|can|could|please|now|today|again|too|yet|already|anymore|i|you|we|he|she|they|me|us|them|if|when|since|because|then)$/;
+function swapsSpeaker(original, rewrite) {
     const o = firstSentence(original), r = firstSentence(rewrite.replace(LEAD_INTRO, ''));
     const verb = (s, lead) => ((s.replace(lead, '').match(SUBJECT_VERB) || [])[1] || '').toLowerCase().slice(0, 4);
     // The writer's "im confused…" or "not sure…" is now the reader's state: "it confuses you…", "You're unsure…". "Are you…?" and "You will find…" are fine.
@@ -634,9 +635,12 @@
     if (ASKS_SELF_Q.test(po) && !YOU.test(po) && !ASKS_SELF.test(pr) && ASKS_READER_TO.test(pr) && !KEEPS_STEP.test(pr)) return true;
     if (I_LEAD.test(o) && YOU_LEAD.test(r) && !YOU.test(o) && verb(o, I_LEAD) !== '' && verb(o, I_LEAD) === verb(r, YOU_LEAD)) return true;
     // "how do i reset my password?" → "To reset your password, click…": the writer's "my" is now the reader's "your".
-    const owned = (t, who) => new Set([...t.matchAll(new RegExp('\\b' + who + '\\s+(\\p{L}+)', 'giu'))].map((m) => m[1].toLowerCase()));
-    const mine = owned(po, 'my'), yours = owned(pr, 'your'), still = owned(pr, 'my');
-    if (!YOU.test(po) && [...mine].some((w) => yours.has(w) && !still.has(w))) return true;
+    // "my review notes" is not "your review": a second content word names a different thing.
+    const owned = (t, who) => [...t.matchAll(new RegExp('\\b' + who + '\\s+(\\p{L}+)(?:\\s+(\\p{L}+))?', 'giu'))].map((m) => [m[1].toLowerCase(), (m[2] || '').toLowerCase()]);
+    const keys = (t, who) => new Set(owned(t, who).flatMap(([a, b]) => b ? [a, a + ' ' + b] : [a]));
+    const yours = keys(pr, 'your'), still = keys(pr, 'my');
+    const mine = owned(po, 'my').map(([a, b]) => b && !FUNCTION_WORD.test(b) ? a + ' ' + b : a);
+    if (!YOU.test(po) && mine.some((w) => yours.has(w) && !still.has(w))) return true;
     // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
     const asked = new Set(tokens(o).map((w) => w.slice(0, 4)));
     const v = verb(r, I_LEAD);
@@ -688,7 +692,7 @@
     const left = new Map();
     for (const n of nums(rewrite)) left.set(n, (left.get(n) || 0) + 1);
     const spelled = tokens(rewrite);
-    return nums(original).some((n) => {
+    return nums(original.replace(CODE, ' ')).some((n) => {
       const k = left.get(n) || 0;
       if (k) { left.set(n, k - 1); return false; }
       return !(Number(n) < NUMBER_WORDS.length && String(Number(n)) === n && spelled.includes(NUMBER_WORDS[Number(n)]));
