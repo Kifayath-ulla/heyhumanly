@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A rewrite that drops or changes a number you typed ("12/3" → "December 3", or "i cant make the 3pm" dropped) falls back to your text.
+- An answer that turns your "my password" into "your password" ("To reset your password, click…") falls back to your text.
+- A statement turned into a question ("…under /team/notes/2024?") falls back to your text when you asked nothing.
+
 ## 0.1.37 — 2026-11-30
 
 - "should i follow up?" handed to the reader as "would you mind following up?" falls back to your text.

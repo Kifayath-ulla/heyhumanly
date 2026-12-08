@@ -372,6 +372,7 @@ enum TextSafety {
     /// Only a question that opens its clause ("…, should i follow up?"), not "Not only am I free…"; "would you recommend that I follow up?" still leaves the step to the writer.
     private static let asksSelfQuestion = try! NSRegularExpression(pattern: "(?:^|[.!?,;:—–]\\s*|\\s-\\s+|\\b(?:so|and|but|or)\\s+)(?:then\\s+)?(?:(?:how|when|where|what|why|which|who)\\s+(?:\\p{L}+\\s+)?)?(?:(?:should|shall|must)\\s+i\\b|am\\s+i\\s+(?:supposed|meant|expected|required|allowed)\\s+to\\b|do\\s+i\\s+(?:need|have)\\s+to\\b)", options: [.caseInsensitive, .anchorsMatchLines])
     private static let keepsStep = try! NSRegularExpression(pattern: "\\b(?:recommend|suggest|advise|think|confirm|know|tell\\s+me)\\s+(?:that\\s+|if\\s+|whether\\s+)?(?:i|we)\\b|\\b(?:advise|recommend|tell|want|need)\\s+(?:me|us)\\s+to\\b|\\b(?:that|if|whether)\\s+(?:i|we)\\s+(?:should|shall|must|need\\s+to|have\\s+to|(?:am|are)\\s+(?:supposed|meant|expected|required|allowed)\\s+to)\\b", options: .caseInsensitive)
+    private static let functionWords: Set<String> = ["of", "for", "to", "is", "was", "are", "and", "or", "but", "so", "the", "a", "an", "in", "on", "at", "by", "with", "from", "that", "this", "it", "has", "have", "had", "will", "would", "can", "could", "please", "now", "today", "again", "too", "yet", "already", "anymore", "i", "you", "we", "he", "she", "they", "me", "us", "them", "if", "when", "since", "because", "then", "my", "your"]
     static func swapsSpeaker(original: String, rewrite: String) -> Bool {
         func has(_ re: NSRegularExpression, _ s: String) -> Bool { re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         func plain(_ t: String) -> String { codeRegex.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: " ") }
@@ -400,6 +401,19 @@ enum TextSafety {
             let v = verb(o, iLead)
             if !v.isEmpty && v == verb(r, youLead) { return true }
         }
+        // "how do i reset my password?" → "To reset your password, click…": the writer's "my" is now the reader's "your".
+        // "my review notes" → "my notes before your review" is fine: the writer still owns the notes.
+        func owned(_ t: String, _ who: String) -> [(String, String)] {
+            let re = try! NSRegularExpression(pattern: "\\b" + who + "\\s+(\\p{L}+)(?=(?:\\s+(\\p{L}+))?)", options: .caseInsensitive)
+            let ns = t as NSString
+            return re.matches(in: t, range: NSRange(location: 0, length: ns.length)).map { m in
+                (ns.substring(with: m.range(at: 1)).lowercased(), m.range(at: 2).location == NSNotFound ? "" : ns.substring(with: m.range(at: 2)).lowercased())
+            }
+        }
+        let yours = Set(owned(pr, "your").map { $0.0 }), still = Set(owned(pr, "my").map { $0.0 })
+        if !has(youWord, po) && owned(po, "my").contains(where: { w, next in
+            yours.contains(w) && !still.contains(w) && !(!next.isEmpty && !functionWords.contains(next) && still.contains(next))
+        }) { return true }
         // An answer repeats the word asked about ("r u free?" → "I'm free."), even before a new question; "I'd like to know what time works" still asks.
         let asked = Set(tokens(o).map { String($0.prefix(4)) })
         // The writer's own later "I'm free after 3", moved first, is not an answer.
@@ -411,6 +425,34 @@ enum TextSafety {
         return o.contains("?") && has(youWord, o) && !has(meWord, o) && has(iLead, r) && !has(youWord, r) && !r.contains("?")
             && (asked.contains(verb(r, iLead)) || answer[verb(r, iLead)].map(asked.contains) == true)
             && !ownStatement(verb(r, iLead))
+    }
+
+    /// A number the writer typed is gone ("12/3" → "December 3", "i cant make the 3pm, can we push to 4?" → "Can we push it to 4pm?").
+    /// Mirrored in extension/core.js (losesNumber).
+    private static let numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+    static func losesNumber(original: String, rewrite: String) -> Bool {
+        func nums(_ t: String) -> [String] {
+            let p = t.replacingOccurrences(of: "(\\d),(?=\\d{3}(?!\\d))", with: "$1", options: .regularExpression) as NSString
+            return try! NSRegularExpression(pattern: "\\d+").matches(in: p as String, range: NSRange(location: 0, length: p.length)).map { p.substring(with: $0.range) }
+        }
+        let plainOriginal = codeRegex.stringByReplacingMatches(in: original, range: NSRange(location: 0, length: (original as NSString).length), withTemplate: " ")
+        // The writer's code spans come back via restoreCode; a span the model wrapped around the writer's own text still counts.
+        let rw = rewrite as NSString
+        var counted = rewrite
+        for m in codeRegex.matches(in: rewrite, range: NSRange(location: 0, length: rw.length)).reversed() {
+            let span = rw.substring(with: m.range)
+            if !plainOriginal.contains(String(span.dropFirst().dropLast())) {
+                counted = (counted as NSString).replacingCharacters(in: m.range, with: " ")
+            }
+        }
+        var left: [String: Int] = [:]
+        for n in nums(counted) { left[n, default: 0] += 1 }
+        let spelled = Set(tokens(rewrite))
+        return nums(plainOriginal).contains { n in
+            if let k = left[n], k > 0 { left[n] = k - 1; return false }
+            guard let v = Int(n), v < numberWords.count, String(v) == n else { return true }
+            return !spelled.contains(numberWords[v])
+        }
     }
 
     static func dropReply(original: String, rewrite: String, preserve: [String] = [], keepSlang slang: Bool = true) -> String {
@@ -427,7 +469,10 @@ enum TextSafety {
             return (try? NSRegularExpression(pattern: pattern))?.firstMatch(in: bare, range: NSRange(location: 0, length: (bare as NSString).length)) != nil
         }
         let acked = has(ack, original) && (!original.contains("?") || rewrite.contains("?"))
-        let answers = (lead.map { !acked && !own($0) } ?? false) || (has(asks, original) && has(offers, rewrite) && !has(offers, original))
+        // A statement turned into a question ("…under /team/notes/2024" → "…/team/notes/2024?") when the writer asked nothing.
+        let plainOriginal = codeRegex.stringByReplacingMatches(in: original, range: NSRange(location: 0, length: (original as NSString).length), withTemplate: " ")
+        let questioned = !has(stillAsked, plainOriginal) && questionsAStatement(original: original, rewrite: rewrite)
+        let answers = losesNumber(original: original, rewrite: rewrite) || questioned || (lead.map { !acked && !own($0) } ?? false) || (has(asks, original) && has(offers, rewrite) && !has(offers, original))
             || swapsSpeaker(original: original, rewrite: rewrite) || dropsAsk(original: original, rewrite: rewrite)
         guard answers else { return rewrite }
         return codeRanges(original as NSString).isEmpty ? apply(original: original, rewrite: original, preserve: preserve, keepSlang: slang) : original

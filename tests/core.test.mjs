@@ -802,3 +802,33 @@ test('two reworded edge clauses both stay; a "?" added to a statement is caught 
 test('a reworded question does not keep a place for an invented statement after it', () => {
   assert.equal(HH.dropInvented('the deploy broke prod, can u look?', 'The deploy broke production. Could you please assist? I will share the logs tonight.'), 'The deploy broke production. Could you please assist?');
 });
+
+test('dropReply: a lost number, a "my" turned into "your" or a statement turned into a question falls back', () => {
+  const safe = (t) => HH.fixGrammar(t, HH.fixTypos(t, t));
+  const invoice = 'the invoice for $1,250 was sent on 12/3 but we havent recieved payment';
+  assert.equal(HH.slangFor('polish')(invoice, 'the invoice for $1,250 was sent on december 3, but we haven\'t received payment.'), safe(invoice));
+  assert.equal(HH.slangFor('polish')(invoice, 'The invoice for $1250 was sent on 12/3, but we haven\'t received payment.'), 'The invoice for $1250 was sent on 12/3, but we haven\'t received payment.');
+  const meeting = 'i cant make the 3pm, can we push to 4? sorry for the late notice';
+  assert.equal(HH.slangFor('shorter')(meeting, 'can we push the meeting to 4pm? sorry for the late notice.'), safe(meeting));
+  assert.equal(HH.slangFor('formal')(meeting, "I can't make the 3 PM meeting. Could we push it to 4? Sorry for the late notice."), "I can't make the 3 PM meeting. Could we push it to 4? Sorry for the late notice.");
+  assert.equal(HH.slangFor('formal')('we need two reviewers', 'We need 2 reviewers.'), 'We need 2 reviewers.');
+  assert.equal(HH.slangFor('formal')('we need 2 reviewers', 'We need two reviewers.'), 'We need two reviewers.');
+  assert.equal(HH.losesNumber('see `v2` notes', 'See the `v2` notes.'), false);
+  const reset = 'how do i reset my password? the link in the email expired';
+  assert.equal(HH.slangFor('formal')(reset, 'To reset your password, please click on the link in the email that has expired.'), safe(reset));
+  assert.equal(HH.slangFor('formal')(reset, 'How do I reset my password? The link in the email has expired.'), 'How do I reset my password? The link in the email has expired.');
+  assert.equal(HH.slangFor('formal')('can you check my PR?', 'Could you please review your PR and mine?'), 'Could you please review your PR and mine?');
+  assert.equal(HH.slangFor('formal')('pls check my review notes before friday', 'Please check my notes before your review on Friday.'), 'Please check my notes before your review on Friday.');
+  assert.equal(HH.slangFor('formal')('i need to reset my password now', 'To reset your password, open Settings.'), HH.fixGrammar('i need to reset my password now', HH.fixTypos('i need to reset my password now', 'i need to reset my password now')));
+  assert.equal(HH.losesNumber('fix teh `retry(3)` call, it fails 2 times', 'Fix the `retry(4)` call; it fails 2 times.'), false);
+  assert.equal(HH.losesNumber('it fails 2 times', 'It fails `twice`.'), true);
+  assert.equal(HH.losesNumber('see `v2`, it fails 2 times', 'See `v2`; it fails.'), true);
+  assert.equal(HH.losesNumber('see `v2`, it fails 2 times', 'See `v2`; it fails 2 times.'), false);
+  assert.equal(HH.slangFor('formal')('my account expires tomorrow', 'Your account will expire tomorrow.'), safe('my account expires tomorrow'));
+  assert.equal(HH.slangFor('formal')('i gave my teammate my laptop', 'I gave my teammate your laptop.'), safe('i gave my teammate my laptop'));
+  const notes = 'the meeting notes are in the shared drive under /team/notes/2024';
+  assert.equal(HH.slangFor('shorter')(notes, 'the meeting notes are in the shared drive under /team/notes/2024?'), safe(notes));
+  assert.equal(HH.slangFor('shorter')(notes, 'The meeting notes are in the shared drive under `/team/notes/2024`.'), 'The meeting notes are in the shared drive under `/team/notes/2024`.');
+  assert.equal(HH.slangFor('polish')('can u send me the figma link again, i lost it', 'Can you send me the Figma link again? I lost it.'), 'Can u send me the Figma link again? I lost it.');
+  assert.equal(HH.slangFor('formal')('i was wondering if you could review it', 'I was wondering if you could review it?'), 'I was wondering if you could review it?');
+});
