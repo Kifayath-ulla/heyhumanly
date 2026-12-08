@@ -822,6 +822,10 @@ test('dropReply: a lost number, a "my" turned into "your" or a statement turned 
   assert.equal(HH.slangFor('formal')('i need to reset my password now', 'To reset your password, open Settings.'), HH.fixGrammar('i need to reset my password now', HH.fixTypos('i need to reset my password now', 'i need to reset my password now')));
   assert.equal(HH.losesNumber('fix teh `retry(3)` call, it fails 2 times', 'Fix the `retry(4)` call; it fails 2 times.'), false);
   assert.equal(HH.losesNumber('it fails 2 times', 'It fails `twice`.'), true);
+  assert.equal(HH.losesNumber('see `v2`, it fails 2 times', 'See `v2`; it fails.'), true);
+  assert.equal(HH.losesNumber('see `v2`, it fails 2 times', 'See `v2`; it fails 2 times.'), false);
+  assert.equal(HH.slangFor('formal')('my account expires tomorrow', 'Your account will expire tomorrow.'), safe('my account expires tomorrow'));
+  assert.equal(HH.slangFor('formal')('i gave my teammate my laptop', 'I gave my teammate your laptop.'), safe('i gave my teammate my laptop'));
   const notes = 'the meeting notes are in the shared drive under /team/notes/2024';
   assert.equal(HH.slangFor('shorter')(notes, 'the meeting notes are in the shared drive under /team/notes/2024?'), safe(notes));
   assert.equal(HH.slangFor('shorter')(notes, 'The meeting notes are in the shared drive under `/team/notes/2024`.'), 'The meeting notes are in the shared drive under `/team/notes/2024`.');
